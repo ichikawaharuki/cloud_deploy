@@ -1,0 +1,42 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: todo_application_stg-mysql
+    restart: always
+    command: --mysql-native-password=ON
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassstg
+      MYSQL_DATABASE: todo_application_stg
+      MYSQL_USER: todo_user_stg
+      MYSQL_PASSWORD: password1234stg
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-utodo_user_stg", "-ppassword1234stg"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  java:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: todo_application_stg-java
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: stg
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: todo_application_stg
+      DB_USER: todo_user_stg
+      DB_PASSWORD: password1234stg
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  mysql_data:
