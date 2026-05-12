@@ -1,0 +1,5 @@
+.u-text-vertical-align-center {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+}

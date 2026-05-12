@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{layout}"
+>
+
+<head>
+  <title>タスク編集 | Spring ToDo Tasks</title>
+</head>
+
+<body>
+<section layout:fragment="content">
+  <div class="fs-3 mb-3">
+    編集中のタスク：<th:block th:text="${editTaskForm.getTitle()}"></th:block>
+  </div>
+  <form method="post" th:action="@{/edit/{taskId}(taskId = ${editTaskForm.getId()})}" th:object="${editTaskForm}">
+    <div class="mb-3">
+      <label for="title" class="form-label">タスク内容</label>
+      <input type="text" class="form-control" id="title" aria-describedby="title-help" th:field="*{title}">
+      <div id="title-help" class="form-text">タスクのタイトル・説明</div>
+    </div>
+
+    <div class="mb-3">
+      <label for="start-time" class="form-label">タスク開始日時</label>
+      <input type="datetime-local" id="start-time" class="form-control" th:field="*{startTime}">
+      <div id="start-time-help" class="form-text">タスクが始まる年月日と日時</div>
+    </div>
+
+    <div class="mb-3">
+      <label for="due-time" class="form-label">タスク期限日時</label>
+      <input type="datetime-local" id="due-time" class="form-control" th:field="*{dueTime}">
+      <div id="due-time-help" class="form-text">タスク期限の年月日と日時</div>
+    </div>
+
+    <div class="mb-3">
+      <div class="form-label">タスク状態</div>
+      <select class="form-select" th:field="*{taskStatus}">
+        <th:block th:each="status : ${taskStatuses}">
+          <option th:value="${status.getStatus()}" th:text="${status.label}" th:selected="${status.isEqual(editTaskForm.taskStatus)}"/>
+        </th:block>
+      </select>
+      <div id="task-status-help" class="form-text">タスクの状態</div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">変更を確定する</button>
+  </form>
+</section>
+</body>
+</html>

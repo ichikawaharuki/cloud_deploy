@@ -1,0 +1,42 @@
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+<link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+<link th:href="@{/css/style.css}" rel="stylesheet">
+<script th:src="@{/js/bootstrap.min.js}"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+</head>
+<body>
+  <div class="container" layout:fragment="layout">
+    <header
+      class="d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">
+      <a href="/"
+        class="d-flex align-items-center ms-3 mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none">
+        <span class="fs-4">Spring ToDo Application</span>
+      </a>
+
+      <ul class="nav nav-pills">
+        <li class="nav-item">
+          <a href="/" class="nav-link">タスク一覧</a>
+        </li>
+        <li class="nav-item">
+          <a href="/add" class="nav-link">タスク作成</a>
+        </li>
+        <th:block th:if="${username}">
+          <li class="nav-item">
+            <a th:text="${'ログインユーザ：' + username}" class="nav-link"></a>
+          </li>
+          <li class="nav-item">
+            <form method="post" th:action="@{/logout}">
+              <button type="submit" class="btn btn-primary">ログアウト</button>
+            </form>
+          </li>
+        </th:block>
+      </ul>
+    </header>
+    <section layout:fragment="content" class="container"></section>
+  </div>
+</body>
+</html>

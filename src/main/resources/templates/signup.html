@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html
+  lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{layout}"
+>
+
+<head>
+  <title>新規登録 | Sign Up</title>
+</head>
+
+<body>
+<section layout:fragment="content">
+  <div class="fs-3 mb-3">
+    新規登録
+  </div>
+  <form action="/signup" method="post" th:action="@{/signup}" th:object="${signUpForm}">
+    <div class="mb-3">
+      <label for="username" class="form-label">ユーザー名</label>
+      <input type="text" class="form-control" id="username" name="username" aria-describedby="title-help" th:field="*{username}">
+      <div th:each="error : ${#fields.detailedErrors()}" class="text text-danger" th:text="${error.message}"></div>
+    </div>
+
+    <div class="mb-3">
+      <label for="password" class="form-label">パスワード</label>
+      <input type="password" id="password" name="password" class="form-control" th:field="*{password}">
+    </div>
+
+    <button type="submit" class="btn btn-primary">登録</button>
+  </form>
+</section>
+</body>
+</html>
