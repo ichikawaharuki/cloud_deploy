@@ -78,8 +78,6 @@
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
-    <!--
-    https://mvnrepository.com/artifact/nz.net.ultraq.thymeleaf/thymeleaf-layout-dialect -->
     <dependency>
       <groupId>nz.net.ultraq.thymeleaf</groupId>
       <artifactId>thymeleaf-layout-dialect</artifactId>
@@ -93,6 +91,14 @@
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-test</artifactId>
       <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-mysql</artifactId>
     </dependency>
   </dependencies>
 
@@ -109,38 +115,6 @@
             </exclude>
           </excludes>
         </configuration>
-      </plugin>
-
-      <plugin>
-        <groupId>org.flywaydb</groupId>
-        <artifactId>flyway-maven-plugin</artifactId>
-        <version>10.17.0</version>
-        <configuration>
-          <url>jdbc:mysql://127.0.0.1:3306/todo_application</url>
-          <user>todo_user</user>
-          <password>password1234</password>
-          <schemas>
-            <schema>todo_application</schema>
-          </schemas>
-          <locations>
-            <location>filesystem:./migrations</location>
-          </locations>
-        </configuration>
-
-        <dependencies>
-          <!-- https://mvnrepository.com/artifact/org.flywaydb/flyway-core -->
-          <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
-            <version>10.17.0</version>
-          </dependency>
-          <!-- https://mvnrepository.com/artifact/org.flywaydb/flyway-mysql -->
-          <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-mysql</artifactId>
-            <version>10.17.0</version>
-          </dependency>
-        </dependencies>
       </plugin>
     </plugins>
   </build>
