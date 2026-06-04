@@ -6,37 +6,57 @@
 <script th:src="@{/js/bootstrap.min.js}"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title></title>
+<title>WorkHub | 業務タスク管理システム</title>
 </head>
-<body>
+
+<body class="bg-light">
   <div class="container" layout:fragment="layout">
-    <header
-      class="d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">
-      <a href="/"
-        class="d-flex align-items-center ms-3 mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none">
-        <span class="fs-4">Spring ToDo Application</span>
+    <header class="d-flex flex-wrap align-items-center py-3 mb-4 border-bottom bg-white px-3 shadow-sm rounded-bottom">
+      <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-decoration-none">
+        <div>
+          <div class="fs-4 fw-bold text-dark">WorkHub</div>
+          <div class="text-muted small">業務タスク管理システム</div>
+        </div>
       </a>
 
-      <ul class="nav nav-pills">
-        <li class="nav-item">
-          <a href="/" class="nav-link">タスク一覧</a>
-        </li>
-        <li class="nav-item">
-          <a href="/add" class="nav-link">タスク作成</a>
-        </li>
+      <ul class="nav nav-pills align-items-center">
         <th:block th:if="${username}">
           <li class="nav-item">
-            <a th:text="${'ログインユーザ：' + username}" class="nav-link"></a>
+            <a href="/" class="nav-link">タスク一覧</a>
+          </li>
+          <li class="nav-item">
+            <a href="/add" class="nav-link">タスク作成</a>
+          </li>
+		  <li class="nav-item">
+			<a th:href="@{/password}" class="nav-link">パスワード変更</a>
+		  </li>
+		  <li class="nav-item">
+		    <a th:href="@{/users}" class="nav-link">ユーザー管理</a>
+		  </li>
+          <li class="nav-item ms-3">
+            <span class="nav-link text-muted" th:text="${'ログインユーザ：' + username}"></span>
           </li>
           <li class="nav-item">
             <form method="post" th:action="@{/logout}">
-              <button type="submit" class="btn btn-primary">ログアウト</button>
+              <button type="submit" class="btn btn-outline-secondary btn-sm">ログアウト</button>
             </form>
+          </li>
+        </th:block>
+
+        <th:block th:unless="${username}">
+          <li class="nav-item">
+            <a th:href="@{/login}" class="nav-link">ログイン</a>
+          </li>
+          <li class="nav-item">
+            <a th:href="@{/signup}" class="btn btn-primary btn-sm">新規登録</a>
           </li>
         </th:block>
       </ul>
     </header>
-    <section layout:fragment="content" class="container"></section>
+
+    <main class="bg-white p-4 rounded shadow-sm">
+      <section layout:fragment="content"></section>
+    </main>
   </div>
 </body>
 </html>
