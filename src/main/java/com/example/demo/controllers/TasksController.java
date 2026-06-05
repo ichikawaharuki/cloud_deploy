@@ -272,6 +272,12 @@ public class TasksController {
       model.addAttribute("signUpForm", signUpForm);
       return "signup";
     }
+    
+    if (isWeakPassword(signUpForm.getPassword())) {
+    	  model.addAttribute("errorMessage", "パスワードは8文字以上で、英字と数字をそれぞれ1文字以上含めてください。");
+    	  model.addAttribute("signUpForm", signUpForm);
+    	  return "signup";
+    }
 
     var existsUser = userRepository.findByUsername(signUpForm.getUsername());
     if (existsUser.isPresent()) {
@@ -344,6 +350,12 @@ public class TasksController {
       model.addAttribute("errorMessage", "新しいパスワードと確認用パスワードが一致しません。");
       model.addAttribute("changePasswordForm", changePasswordForm);
       return "password";
+    }
+    
+    if (isWeakPassword(changePasswordForm.getNewPassword())) {
+    	  model.addAttribute("errorMessage", "新しいパスワードは8文字以上で、英字と数字をそれぞれ1文字以上含めてください。");
+    	  model.addAttribute("changePasswordForm", changePasswordForm);
+    	  return "password";
     }
 
     user.setPassword(passwordEncoder.encode(changePasswordForm.getNewPassword()));
@@ -479,6 +491,29 @@ public class TasksController {
     redirectAttributes.addFlashAttribute("successMessage", "ユーザー情報を更新しました。");
 
     return "redirect:/users";
+  }
+
+  /**
+   * パスワード強度チェック ENV_DEPLOY_CURRICULUM-7
+   */
+  private boolean isWeakPassword(String password) {
+	if (password == null) {
+	  return true;
+	}
+
+	if (password.length() < 8) {
+	  return true;
+	}
+
+	if (!password.matches(".*[a-zA-Z].*")) {
+	  return true;
+	}
+
+	if (!password.matches(".*[0-9].*")) {
+	  return true;
+	}
+
+	return false;
   }
 
   private UserDetails makeUser(String user, String pass, String role) {

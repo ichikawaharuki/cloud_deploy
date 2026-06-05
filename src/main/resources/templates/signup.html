@@ -32,8 +32,9 @@
 
 	            <div class="mb-3">
 	              <label for="password" class="form-label">パスワード</label>
-	              <input type="password" id="password" class="form-control" th:field="*{password}"
-	                     placeholder="パスワードを入力してください" required>
+				  <input type="password" id="password" class="form-control" th:field="*{password}"
+				         placeholder="パスワードを入力してください" required>
+				  <div class="form-text">8文字以上、英字と数字をそれぞれ1文字以上含めてください。</div>
 	            </div>
 
 	            <div class="mb-3">
