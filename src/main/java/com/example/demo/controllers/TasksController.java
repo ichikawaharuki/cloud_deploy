@@ -1,12 +1,16 @@
 package com.example.demo.controllers;
 
 import javax.sql.DataSource;
+
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.userdetails.User;
+//import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -17,9 +21,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 import com.example.demo.constants.Flash;
 import com.example.demo.constants.TaskStatus;
 import com.example.demo.entities.Task;
+import com.example.demo.entities.User;
+import com.example.demo.forms.ChangePasswordForm;
 import com.example.demo.forms.CreateTaskForm;
 import com.example.demo.forms.EditTaskForm;
 import com.example.demo.forms.SignUpForm;
@@ -37,6 +44,9 @@ public class TasksController {
 
   @Autowired
   private DataSource dataSource;
+
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
 
   /**
    * トップ画面 / タスク一覧画面
@@ -219,22 +229,177 @@ public class TasksController {
     return "signup";
   }
 
+  //@PostMapping("/signup")
+  //@PreAuthorize("permitAll")
+  //public String signupPage(@ModelAttribute SignUpForm signUpForm, HttpServletRequest request,
+  //    Model model) {
+  //  System.out.println(signUpForm.getUsername());
+  //  System.out.println(signUpForm.getPassword());
+  //  System.out.println(PasswordEncoderFactories.createDelegatingPasswordEncoder()
+  //      .encode(signUpForm.getPassword()));
+
+  //   model.addAttribute("username", request.getRemoteUser());
+
+  //  return "signup";
+  //}
   @PostMapping("/signup")
   @PreAuthorize("permitAll")
-  public String signupPage(@ModelAttribute SignUpForm signUpForm, HttpServletRequest request,
+  public String signupPage(@ModelAttribute SignUpForm signUpForm,
+      HttpServletRequest request,
       Model model) {
-    System.out.println(signUpForm.getUsername());
-    System.out.println(signUpForm.getPassword());
-    System.out.println(PasswordEncoderFactories.createDelegatingPasswordEncoder()
-        .encode(signUpForm.getPassword()));
+	  
+	if (signUpForm.getUsername() == null || signUpForm.getUsername().isBlank()) {
+	  model.addAttribute("errorMessage", "ユーザー名を入力してください。");
+	  model.addAttribute("signUpForm", signUpForm);
+	  return "signup";
+	}
 
+	if (signUpForm.getPassword() == null || signUpForm.getPassword().isBlank()) {
+	  model.addAttribute("errorMessage", "パスワードを入力してください。");
+	  model.addAttribute("signUpForm", signUpForm);
+	  return "signup";
+	}
+
+	if (signUpForm.getPasswordConfirm() == null || signUpForm.getPasswordConfirm().isBlank()) {
+	  model.addAttribute("errorMessage", "パスワード確認を入力してください。");
+	  model.addAttribute("signUpForm", signUpForm);
+	  return "signup";
+	}
+
+    if (!signUpForm.getPassword().equals(signUpForm.getPasswordConfirm())) {
+      model.addAttribute("errorMessage", "パスワードとパスワード確認が一致しません。");
+      model.addAttribute("signUpForm", signUpForm);
+      return "signup";
+    }
+
+    var existsUser = userRepository.findByUsername(signUpForm.getUsername());
+    if (existsUser.isPresent()) {
+      model.addAttribute("errorMessage", "このユーザー名は既に使用されています。");
+      model.addAttribute("signUpForm", signUpForm);
+      return "signup";
+    }
+
+    var user = User.factory();
+
+    user.setUsername(signUpForm.getUsername());
+    user.setPassword(
+        PasswordEncoderFactories.createDelegatingPasswordEncoder()
+            .encode(signUpForm.getPassword()));
+    user.setEnabled(1);
+
+    userRepository.save(user);
+
+    jdbcTemplate.update(
+        "insert into authorities(username, authority) values (?, ?)",
+        signUpForm.getUsername(),
+        "ROLE_USER");
+
+    return "redirect:/login";
+  }
+
+  /**
+   * パスワード変更画面
+   */
+  @GetMapping("/password")
+  @PreAuthorize("isAuthenticated()")
+  public String passwordPage(Model model) {
+    model.addAttribute("changePasswordForm", new ChangePasswordForm());
+    return "password";
+  }
+
+
+  /**
+   * パスワード変更処理
+   */
+  @PostMapping("/password")
+  @PreAuthorize("isAuthenticated()")
+  public String changePassword(@ModelAttribute ChangePasswordForm changePasswordForm,
+      HttpServletRequest request,
+      Model model) {
+
+    var loginUser = userRepository.findByUsername(request.getRemoteUser());
+
+    if (loginUser == null || loginUser.isEmpty()) {
+      return "redirect:/login?logout";
+    }
+
+    var user = loginUser.get();
+
+    PasswordEncoder passwordEncoder =
+        PasswordEncoderFactories.createDelegatingPasswordEncoder();
+
+    if (!passwordEncoder.matches(
+        changePasswordForm.getCurrentPassword(),
+        user.getPassword())) {
+
+      model.addAttribute("errorMessage", "現在のパスワードが正しくありません。");
+      model.addAttribute("changePasswordForm", changePasswordForm);
+      return "password";
+    }
+
+    if (!changePasswordForm.getNewPassword()
+        .equals(changePasswordForm.getNewPasswordConfirm())) {
+
+      model.addAttribute("errorMessage", "新しいパスワードと確認用パスワードが一致しません。");
+      model.addAttribute("changePasswordForm", changePasswordForm);
+      return "password";
+    }
+
+    user.setPassword(passwordEncoder.encode(changePasswordForm.getNewPassword()));
+    userRepository.save(user);
+
+    model.addAttribute("successMessage", "パスワードを変更しました。");
+    model.addAttribute("changePasswordForm", new ChangePasswordForm());
+
+    return "password";
+  }
+
+  /**
+   * ユーザー一覧画面
+   */
+  @GetMapping("/users")
+  @PreAuthorize("isAuthenticated()")
+  public String usersPage(Model model, HttpServletRequest request) {
+    model.addAttribute("users", userRepository.findAll());
     model.addAttribute("username", request.getRemoteUser());
+    return "users";
+  }
 
-    return "signup";
+  /**
+   * ユーザー削除処理
+   */
+  @PostMapping("/users/delete/{id}")
+  @PreAuthorize("isAuthenticated()")
+  public String deleteUser(@PathVariable("id") Integer id,
+      RedirectAttributes redirectAttributes,
+      HttpServletRequest request) {
+
+    var user = userRepository.findById(id);
+
+    if (user.isEmpty()) {
+      redirectAttributes.addFlashAttribute("errorMessage", "対象ユーザーが存在しません。");
+      return "redirect:/users";
+    }
+
+    if (user.get().getUsername().equals(request.getRemoteUser())) {
+      redirectAttributes.addFlashAttribute("errorMessage", "ログイン中のユーザーは削除できません。");
+      return "redirect:/users";
+    }
+
+    jdbcTemplate.update(
+        "delete from authorities where username = ?",
+        user.get().getUsername());
+
+    userRepository.deleteById(id);
+
+    redirectAttributes.addFlashAttribute("successMessage", "ユーザーを削除しました。");
+
+    return "redirect:/users";
   }
 
   private UserDetails makeUser(String user, String pass, String role) {
-    return User.withUsername(user)
+	  return org.springframework.security.core.userdetails.User
+			    .withUsername(user)
         .password(PasswordEncoderFactories.createDelegatingPasswordEncoder().encode(pass))
         .roles(role).build();
   }
