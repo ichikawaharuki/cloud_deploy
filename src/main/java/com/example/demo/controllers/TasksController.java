@@ -29,6 +29,7 @@ import com.example.demo.entities.User;
 import com.example.demo.forms.ChangePasswordForm;
 import com.example.demo.forms.CreateTaskForm;
 import com.example.demo.forms.EditTaskForm;
+import com.example.demo.forms.EditUserForm;
 import com.example.demo.forms.SignUpForm;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UserRepository;
@@ -393,6 +394,89 @@ public class TasksController {
     userRepository.deleteById(id);
 
     redirectAttributes.addFlashAttribute("successMessage", "ユーザーを削除しました。");
+
+    return "redirect:/users";
+  }
+
+  /**
+   * ユーザー編集画面
+   */
+  @GetMapping("/users/edit/{id}")
+  @PreAuthorize("isAuthenticated()")
+  public String editUserPage(@PathVariable("id") Integer id,
+      Model model,
+      RedirectAttributes redirectAttributes,
+      HttpServletRequest request) {
+
+    var user = userRepository.findById(id);
+
+    if (user.isEmpty()) {
+      redirectAttributes.addFlashAttribute("errorMessage", "対象ユーザーが存在しません。");
+      return "redirect:/users";
+    }
+
+    var editUserForm = new EditUserForm();
+    editUserForm.setId(user.get().getId());
+    editUserForm.setUsername(user.get().getUsername());
+    editUserForm.setEnabled(user.get().getEnabled());
+
+    model.addAttribute("editUserForm", editUserForm);
+    model.addAttribute("username", request.getRemoteUser());
+
+    return "user-edit";
+  }
+
+  /**
+   * ユーザー編集更新処理
+   */
+  @PostMapping("/users/edit/{id}")
+  @PreAuthorize("isAuthenticated()")
+  public String updateUser(@PathVariable("id") Integer id,
+      @ModelAttribute EditUserForm editUserForm,
+      RedirectAttributes redirectAttributes,
+      Model model,
+      HttpServletRequest request) {
+
+    var user = userRepository.findById(id);
+
+    if (user.isEmpty()) {
+      redirectAttributes.addFlashAttribute("errorMessage", "対象ユーザーが存在しません。");
+      return "redirect:/users";
+    }
+
+    if (editUserForm.getUsername() == null || editUserForm.getUsername().isBlank()) {
+      model.addAttribute("errorMessage", "ユーザー名を入力してください。");
+      model.addAttribute("editUserForm", editUserForm);
+      model.addAttribute("username", request.getRemoteUser());
+      return "user-edit";
+    }
+
+    var existingUser = userRepository.findByUsername(editUserForm.getUsername());
+
+    if (existingUser.isPresent()
+        && !existingUser.get().getId().equals(id)) {
+      model.addAttribute("errorMessage", "このユーザー名は既に使用されています。");
+      model.addAttribute("editUserForm", editUserForm);
+      model.addAttribute("username", request.getRemoteUser());
+      return "user-edit";
+    }
+
+    var targetUser = user.get();
+    var oldUsername = targetUser.getUsername();
+
+    targetUser.setUsername(editUserForm.getUsername());
+    targetUser.setEnabled(editUserForm.getEnabled());
+
+    userRepository.save(targetUser);
+
+    if (!oldUsername.equals(editUserForm.getUsername())) {
+      jdbcTemplate.update(
+          "update authorities set username = ? where username = ?",
+          editUserForm.getUsername(),
+          oldUsername);
+    }
+
+    redirectAttributes.addFlashAttribute("successMessage", "ユーザー情報を更新しました。");
 
     return "redirect:/users";
   }

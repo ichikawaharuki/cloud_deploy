@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{layout}">
+
+<head>
+  <title>ユーザー管理 | WorkHub</title>
+</head>
+
+<body>
+<section layout:fragment="content">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h2 class="mb-1">ユーザー管理</h2>
+      <div class="text-muted">登録済みユーザーの確認・削除を行います</div>
+    </div>
+  </div>
+
+  <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+  <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>ID</th>
+        <th>ユーザー名</th>
+        <th>有効</th>
+        <th class="text-end">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr th:each="user : ${users}">
+        <td th:text="${user.id}"></td>
+        <td th:text="${user.username}"></td>
+        <td>
+          <span th:if="${user.enabled == 1}" class="badge bg-success">有効</span>
+          <span th:unless="${user.enabled == 1}" class="badge bg-secondary">無効</span>
+        </td>
+		<td class="text-end">
+		  <a th:href="@{/users/edit/{id}(id=${user.id})}"
+		     class="btn btn-outline-primary btn-sm">
+		    編集
+		  </a>
+
+		  <form th:action="@{/users/delete/{id}(id=${user.id})}" method="post"
+		        class="d-inline"
+		        onsubmit="return confirm('このユーザーを削除します。よろしいですか？');">
+		    <button type="submit" class="btn btn-outline-danger btn-sm">削除</button>
+		  </form>
+		</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <a th:href="@{/}" class="btn btn-outline-secondary">戻る</a>
+</section>
+</body>
+</html>
