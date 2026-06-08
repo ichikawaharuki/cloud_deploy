@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
+  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+  layout:decorate="~{layout}">
+
+<head>
+  <title>ユーザー編集 | WorkHub</title>
+</head>
+
+<body>
+<section layout:fragment="content">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header bg-light">
+          <div class="fs-4 fw-bold">ユーザー編集</div>
+          <div class="text-muted small">ユーザー名と有効状態を変更します</div>
+        </div>
+
+        <div class="card-body">
+          <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+          <form method="post" th:action="@{/users/edit/{id}(id=${editUserForm.id})}"
+                th:object="${editUserForm}">
+
+            <input type="hidden" th:field="*{id}">
+
+            <div class="mb-3">
+              <label for="username" class="form-label">ユーザー名</label>
+              <input type="text" id="username" class="form-control"
+                     th:field="*{username}" required>
+            </div>
+
+            <div class="mb-3">
+              <label for="enabled" class="form-label">状態</label>
+              <select id="enabled" class="form-select" th:field="*{enabled}">
+                <option value="1">有効</option>
+                <option value="0">無効</option>
+              </select>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="submit" class="btn btn-primary">変更を保存する</button>
+              <a th:href="@{/users}" class="btn btn-outline-secondary">戻る</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

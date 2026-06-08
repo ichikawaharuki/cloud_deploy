@@ -35,4 +35,16 @@ public class User {
   public boolean isEnabled() {
     return (this.enabled == 0) ? false : true;
   }
+  
+  public Integer getEnabled() {
+    return enabled;
+  }
+
+  public void setEnabled(Integer enabled) {
+	this.enabled = enabled;
+  }
+
+  public void setUsername(String username) {
+	this.username = username;
+  }
 }
