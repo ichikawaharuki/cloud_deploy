@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.demo.constants.Flash;
@@ -353,9 +354,9 @@ public class TasksController {
     }
     
     if (isWeakPassword(changePasswordForm.getNewPassword())) {
-    	  model.addAttribute("errorMessage", "新しいパスワードは8文字以上で、英字と数字をそれぞれ1文字以上含めてください。");
-    	  model.addAttribute("changePasswordForm", changePasswordForm);
-    	  return "password";
+      model.addAttribute("errorMessage", "新しいパスワードは8文字以上で、英字と数字をそれぞれ1文字以上含めてください。");
+      model.addAttribute("changePasswordForm", changePasswordForm);
+      return "password";
     }
 
     user.setPassword(passwordEncoder.encode(changePasswordForm.getNewPassword()));
@@ -372,11 +373,20 @@ public class TasksController {
    */
   @GetMapping("/users")
   @PreAuthorize("isAuthenticated()")
-  public String usersPage(Model model, HttpServletRequest request) {
-	model.addAttribute("users", userRepository.findByEnabled(1));
-    model.addAttribute("username", request.getRemoteUser());
-    return "users";
+  public String usersPage(Model model, HttpServletRequest request,
+    @RequestParam(name = "keyword", required = false) String keyword) {
+  
+   if (keyword != null && !keyword.isBlank()) {
+      model.addAttribute("users", userRepository.findByUsernameContainingAndEnabled(keyword, 1));
+  }else {
+      model.addAttribute("users", userRepository.findByEnabled(1));
   }
+
+  model.addAttribute("keyword", keyword);
+  model.addAttribute("username", request.getRemoteUser());
+
+  return "users";
+}
 
   /**
    * ユーザー無効化処理
