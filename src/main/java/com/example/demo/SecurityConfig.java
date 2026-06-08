@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import javax.sql.DataSource;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,9 +24,10 @@ public class SecurityConfig {
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-    http.authorizeHttpRequests(authorize -> {
-      authorize.anyRequest().permitAll();
-    });
+    http.authorizeHttpRequests(authorize -> authorize
+	    .requestMatchers("/login", "/signup", "/css/**", "/js/**").permitAll()
+	    .anyRequest().authenticated()
+	);
 
     http.formLogin(form -> {
       form.loginPage("/login").defaultSuccessUrl("/").permitAll();

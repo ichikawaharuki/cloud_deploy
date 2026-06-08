@@ -373,13 +373,13 @@ public class TasksController {
   @GetMapping("/users")
   @PreAuthorize("isAuthenticated()")
   public String usersPage(Model model, HttpServletRequest request) {
-    model.addAttribute("users", userRepository.findAll());
+	model.addAttribute("users", userRepository.findByEnabled(1));
     model.addAttribute("username", request.getRemoteUser());
     return "users";
   }
 
   /**
-   * ユーザー削除処理
+   * ユーザー無効化処理
    */
   @PostMapping("/users/delete/{id}")
   @PreAuthorize("isAuthenticated()")
@@ -395,17 +395,15 @@ public class TasksController {
     }
 
     if (user.get().getUsername().equals(request.getRemoteUser())) {
-      redirectAttributes.addFlashAttribute("errorMessage", "ログイン中のユーザーは削除できません。");
+      redirectAttributes.addFlashAttribute("errorMessage", "ログイン中のユーザーは無効化できません。");
       return "redirect:/users";
     }
 
-    jdbcTemplate.update(
-        "delete from authorities where username = ?",
-        user.get().getUsername());
+    var targetUser = user.get();
+    targetUser.setEnabled(0);
+    userRepository.save(targetUser);
 
-    userRepository.deleteById(id);
-
-    redirectAttributes.addFlashAttribute("successMessage", "ユーザーを削除しました。");
+    redirectAttributes.addFlashAttribute("successMessage", "ユーザーを無効化しました。");
 
     return "redirect:/users";
   }
