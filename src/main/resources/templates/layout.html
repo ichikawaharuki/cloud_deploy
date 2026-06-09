@@ -1,5 +1,7 @@
-<html lang="ja" xmlns:th="http://www.thymeleaf.org"
-  xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<html lang="ja"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
 <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
 <link th:href="@{/css/style.css}" rel="stylesheet">
@@ -27,12 +29,12 @@
           <li class="nav-item">
             <a href="/add" class="nav-link">タスク作成</a>
           </li>
-		  <li class="nav-item">
-			<a th:href="@{/password}" class="nav-link">パスワード変更</a>
-		  </li>
-		  <li class="nav-item">
-		    <a th:href="@{/users}" class="nav-link">ユーザー管理</a>
-		  </li>
+          <li class="nav-item">
+            <a th:href="@{/password}" class="nav-link">パスワード変更</a>
+          </li>
+          <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/users}" class="nav-link">ユーザー管理</a>
+          </li>
           <li class="nav-item ms-3">
             <span class="nav-link text-muted" th:text="${'ログインユーザ：' + username}"></span>
           </li>
