@@ -16,9 +16,33 @@
       <div class="text-muted">登録済みユーザーの確認・無効化を行います</div>
     </div>
   </div>
+  <form th:action="@{/users}" method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+      <input type="text"
+             name="keyword"
+             class="form-control"
+             th:value="${keyword}"
+             placeholder="ユーザー名で検索">
+    </div>
 
-  <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
-  <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">検索</button>
+    </div>
+
+    <div class="col-auto">
+      <a th:href="@{/users}" class="btn btn-outline-secondary">クリア</a>
+    </div>
+  </form>
+
+  <div th:if="${errorMessage != null and !#strings.isEmpty(errorMessage)}"
+       class="alert alert-danger"
+       th:text="${errorMessage}">
+  </div>
+
+  <div th:if="${successMessage != null and !#strings.isEmpty(successMessage)}"
+       class="alert alert-success"
+       th:text="${successMessage}">
+  </div>
 
   <table class="table table-hover align-middle">
     <thead class="table-light">
@@ -37,18 +61,18 @@
           <span th:if="${user.enabled == 1}" class="badge bg-success">有効</span>
           <span th:unless="${user.enabled == 1}" class="badge bg-secondary">無効</span>
         </td>
-		<td class="text-end">
-		  <a th:href="@{/users/edit/{id}(id=${user.id})}"
-		     class="btn btn-outline-primary btn-sm">
-		    編集
-		  </a>
+        <td class="text-end">
+          <a th:href="@{/users/edit/{id}(id=${user.id})}"
+            class="btn btn-outline-primary btn-sm">
+            編集
+          </a>
 
-		  <form th:action="@{/users/delete/{id}(id=${user.id})}" method="post"
-		        class="d-inline"
-		        onsubmit="return confirm('このユーザーを無効化します。よろしいですか？');">
-		    <button type="submit" class="btn btn-outline-danger btn-sm">無効化</button>
-		  </form>
-		</td>
+          <form th:action="@{/users/delete/{id}(id=${user.id})}" method="post"
+            class="d-inline"
+            onsubmit="return confirm('このユーザーを無効化します。よろしいですか？');">
+            <button type="submit" class="btn btn-outline-danger btn-sm">無効化</button>
+          </form>
+        </td>
       </tr>
     </tbody>
   </table>
