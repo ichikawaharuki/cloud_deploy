@@ -15,6 +15,11 @@
       <h2 class="mb-1">ユーザー管理</h2>
       <div class="text-muted">登録済みユーザーの確認・有効/無効切替を行います</div>
     </div>
+    <div>
+      <a th:href="@{/users/csv}" class="btn btn-success">
+        CSV出力
+      </a>
+    </div>
   </div>
   <form th:action="@{/users}" method="get" class="row g-2 mb-3">
     <div class="col-md-6">
@@ -24,7 +29,6 @@
              th:value="${keyword}"
              placeholder="ユーザー名で検索">
     </div>
-
     <div class="col-auto">
       <button type="submit" class="btn btn-primary">検索</button>
     </div>
