@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
-//import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.example.demo.constants.Flash;
 import com.example.demo.constants.TaskStatus;
+import com.example.demo.entities.AuditLog;
 import com.example.demo.entities.Task;
 import com.example.demo.entities.User;
 import com.example.demo.forms.ChangePasswordForm;
@@ -32,6 +32,7 @@ import com.example.demo.forms.CreateTaskForm;
 import com.example.demo.forms.EditTaskForm;
 import com.example.demo.forms.EditUserForm;
 import com.example.demo.forms.SignUpForm;
+import com.example.demo.repositories.AuditLogRepository;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UserRepository;
 
@@ -40,6 +41,9 @@ import com.example.demo.repositories.UserRepository;
 public class TasksController {
   @Autowired
   private TaskRepository taskRepository;
+  
+  @Autowired
+  private AuditLogRepository auditLogRepository;
 
   @Autowired
   private UserRepository userRepository;
@@ -134,6 +138,8 @@ public class TasksController {
     // TODO: 保存失敗時の処理
     var task = Task.factory(createTaskForm, loginUser.get().getId());
     taskRepository.save(task);
+    
+    auditLogRepository.save(AuditLog.factory(request.getRemoteUser(), "CREATE","TASK",task.getId(),"タスクを作成しました"));
 
     redirectAttributes.addFlashAttribute("flashType", Flash.SUCCESS);
     redirectAttributes.addFlashAttribute("flashMessage", "タスクが追加されました");
@@ -207,6 +213,7 @@ public class TasksController {
     // TODO: 保存失敗時の処理
     var updatedTask = Task.factory(task.get(), editTaskForm);
     taskRepository.save(updatedTask);
+    auditLogRepository.save(AuditLog.factory(request.getRemoteUser(),"UPDATE","TASK",updatedTask.getId(),"タスクを更新しました"));
 
     redirectAttributes.addFlashAttribute("flashType", Flash.SUCCESS);
     redirectAttributes.addFlashAttribute("flashMessage", "タスクを更新しました");
@@ -215,9 +222,8 @@ public class TasksController {
   }
 
   // TODO: タスク削除
-
-
-
+  
+  
   @GetMapping("/login")
   @PreAuthorize("permitAll")
   public String loginPage() {
@@ -231,19 +237,6 @@ public class TasksController {
     return "signup";
   }
 
-  //@PostMapping("/signup")
-  //@PreAuthorize("permitAll")
-  //public String signupPage(@ModelAttribute SignUpForm signUpForm, HttpServletRequest request,
-  //    Model model) {
-  //  System.out.println(signUpForm.getUsername());
-  //  System.out.println(signUpForm.getPassword());
-  //  System.out.println(PasswordEncoderFactories.createDelegatingPasswordEncoder()
-  //      .encode(signUpForm.getPassword()));
-
-  //   model.addAttribute("username", request.getRemoteUser());
-
-  //  return "signup";
-  //}
   @PostMapping("/signup")
   @PreAuthorize("permitAll")
   public String signupPage(@ModelAttribute SignUpForm signUpForm,
@@ -382,9 +375,10 @@ public class TasksController {
       model.addAttribute("users", userRepository.findAll());
     }
 
+    model.addAttribute("auditLogs",auditLogRepository.findAllByOrderByCreatedAtDesc());
     model.addAttribute("keyword", keyword);
     model.addAttribute("username", request.getRemoteUser());
-
+    
     return "users";
   }
 

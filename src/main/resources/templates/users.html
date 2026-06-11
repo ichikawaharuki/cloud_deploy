@@ -86,6 +86,53 @@
       </tr>
     </tbody>
   </table>
+  
+  <hr class="my-5">
+
+  <h3 class="mb-3">監査ログ</h3>
+
+  <div class="text-muted mb-3">
+    ユーザー操作履歴を表示します
+  </div>
+
+  <div class="card">
+    <div class="card-body p-0">
+      <div style="max-height: 300px; overflow-y: auto;">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light sticky-top">
+            <tr>
+              <th>日時</th>
+              <th>ユーザー</th>
+              <th>操作種別</th>
+              <th>対象</th>
+              <th>内容</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr th:each="log : ${auditLogs}">
+              <td th:text="${#temporals.format(log.createdAt, 'yyyy/MM/dd HH:mm:ss')}"></td>
+              <td th:text="${log.username}"></td>
+              <td>
+                <span class="badge bg-primary" th:text="${log.action}"></span>
+              </td>
+              <td>
+                <span th:text="${log.targetType}"></span>
+                <span th:if="${log.targetId != null}" th:text="'#' + ${log.targetId}"></span>
+              </td>
+              <td th:text="${log.message}"></td>
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(auditLogs)}">
+              <td colspan="5" class="text-center text-muted py-4">
+                監査ログはありません
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
   <a th:href="@{/}" class="btn btn-outline-secondary">戻る</a>
 </section>
