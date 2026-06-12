@@ -2,14 +2,17 @@ package com.example.demo.entities;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
 import com.example.demo.constants.TaskStatus;
 import com.example.demo.forms.CreateTaskForm;
 import com.example.demo.forms.EditTaskForm;
+
 import lombok.Getter;
 
 // TODO: バリデーション
@@ -32,12 +35,15 @@ public class Task {
   private LocalDateTime createdAt;
   private LocalDateTime updatedAt;
   @Getter
+  private String priority;
+  @Getter
   private Integer userId;
 
   public static Task factory(CreateTaskForm createTaskForm, Integer userId) {
     var task = new Task();
 
     task.title = createTaskForm.getTitle();
+    task.priority = createTaskForm.getPriority();
     task.taskStatus = TaskStatus.NOT_STARTED;
     task.startTime = LocalDateTime.parse(createTaskForm.getStartTime());
     task.dueTime = LocalDateTime.parse(createTaskForm.getDueTime());
@@ -54,6 +60,7 @@ public class Task {
 
   public static Task factory(Task task, EditTaskForm editTaskForm) {
     task.title = editTaskForm.getTitle();
+    task.priority = editTaskForm.getPriority();
     task.taskStatus = TaskStatus.convertFromStatus(editTaskForm.getTaskStatus());
     task.startTime = LocalDateTime.parse(editTaskForm.getStartTime(), DateTimeFormatter.ISO_LOCAL_DATE_TIME);
     task.dueTime = LocalDateTime.parse(editTaskForm.getDueTime(), DateTimeFormatter.ISO_LOCAL_DATE_TIME);

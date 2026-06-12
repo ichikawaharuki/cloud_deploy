@@ -1,6 +1,7 @@
 package com.example.demo.forms;
 
 import jakarta.validation.constraints.Pattern;
+
 import lombok.Data;
 
 
@@ -12,4 +13,5 @@ public class CreateTaskForm {
   private String title;
   private String startTime;
   private String dueTime;
+  private String priority;
 }
