@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 import com.example.demo.constants.TaskStatus;
 import com.example.demo.forms.CreateTaskForm;
@@ -38,6 +39,11 @@ public class Task {
   private String priority;
   @Getter
   private Integer userId;
+  @Getter
+  private Integer assigneeId;
+  @Getter
+  @Transient
+  private String assigneeName;
 
   public static Task factory(CreateTaskForm createTaskForm, Integer userId) {
     var task = new Task();
@@ -53,6 +59,7 @@ public class Task {
     task.updatedAt = now;
     
     task.userId = userId;
+    task.assigneeId = createTaskForm.getAssigneeId();
 
     
     return task;
@@ -64,6 +71,7 @@ public class Task {
     task.taskStatus = TaskStatus.convertFromStatus(editTaskForm.getTaskStatus());
     task.startTime = LocalDateTime.parse(editTaskForm.getStartTime(), DateTimeFormatter.ISO_LOCAL_DATE_TIME);
     task.dueTime = LocalDateTime.parse(editTaskForm.getDueTime(), DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+    task.assigneeId = editTaskForm.getAssigneeId();
     task.updatedAt = LocalDateTime.now();
 
     return task;
@@ -83,6 +91,10 @@ public class Task {
 
   public String updatedAt() {
     return strftime(this.updatedAt);
+  }
+
+  public void setAssigneeName(String assigneeName) {
+    this.assigneeName = assigneeName;
   }
 
   private String strftime(LocalDateTime localDateTime) {

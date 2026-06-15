@@ -44,6 +44,19 @@
       </select>
     </div>
 
+    <div class="mb-3">
+      <label for="assigneeId" class="form-label">担当者</label>
+      <select id="assigneeId" class="form-select" th:field="*{assigneeId}">
+        <option value="">未選択</option>
+        <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">
+        </option>
+      </select>
+
+      <div class="form-text">
+        タスクの担当者を選択してください
+      </div>
+    </div>
+
     <button type="submit" class="btn btn-primary">作成する</button>
   </form>
 </section>

@@ -41,6 +41,7 @@
                 <span th:if="${entity.priority == '高'}" class="badge bg-danger">優先度：高</span>
                 <span th:if="${entity.priority == '中'}" class="badge bg-warning text-dark">優先度：中</span>
                 <span th:if="${entity.priority == '低'}" class="badge bg-success">優先度：低</span>
+				<span class="badge bg-secondary" th:text="'担当者：' + ${entity.assigneeName}"></span>
                 <small class="d-block text-body-secondary">
                   <svg class="bi me-1" width="1em" height="1em">
                   <use xlink:href="#calendar-event" />

@@ -79,6 +79,20 @@ public class TasksController {
 
     var tasks = taskRepository.findByUserId(loginUser.get().getId());
 
+    for (var task : tasks) {
+      if (task.getAssigneeId() != null) {
+        var assignee = userRepository.findById(task.getAssigneeId());
+
+        if (assignee.isPresent()) {
+          task.setAssigneeName(assignee.get().getUsername());
+        } else {
+          task.setAssigneeName("未設定");
+        }
+      } else {
+        task.setAssigneeName("未設定");
+      }
+    }
+
     System.out.println(flashMessage);
 
     if (flashMessage != null && !flashMessage.isBlank()) {
@@ -112,6 +126,7 @@ public class TasksController {
     }
 
     model.addAttribute("createTaskForm", new CreateTaskForm());
+    model.addAttribute("users", userRepository.findByEnabled(1));
     model.addAttribute("username", request.getRemoteUser());
 
     return "tasks/add";
@@ -137,9 +152,24 @@ public class TasksController {
     // バリデーション
     if (result.hasErrors()) {
       model.addAttribute("createTaskForm", createTaskForm);
+      model.addAttribute("users", userRepository.findByEnabled(1));
       model.addAttribute("username", request.getRemoteUser());
 
       return "tasks/add";
+    }
+    
+    // 不正な担当者ID対策
+    if (createTaskForm.getAssigneeId() != null) {
+      var assignee = userRepository.findById(createTaskForm.getAssigneeId());
+
+      if (assignee.isEmpty() || !assignee.get().isEnabled()) {
+        model.addAttribute("errorMessage", "有効な担当者を選択してください。");
+        model.addAttribute("createTaskForm", createTaskForm);
+        model.addAttribute("users", userRepository.findByEnabled(1));
+        model.addAttribute("username", request.getRemoteUser());
+
+        return "tasks/add";
+      }
     }
 
     // TODO: 保存失敗時の処理
@@ -184,6 +214,7 @@ public class TasksController {
     var editTaskForm = EditTaskForm.factory(task.get());
     model.addAttribute("editTaskForm", editTaskForm);
     model.addAttribute("taskStatuses", TaskStatus.list());
+    model.addAttribute("users", userRepository.findByEnabled(1));
     model.addAttribute("username", request.getRemoteUser());
 
     return "tasks/edit";
@@ -215,6 +246,17 @@ public class TasksController {
       redirectAttributes.addFlashAttribute("flashMessage", msg);
 
       return "redirect:/";
+    }
+    
+    if (editTaskForm.getAssigneeId() != null) {
+      var assignee = userRepository.findById(editTaskForm.getAssigneeId());
+
+      if (assignee.isEmpty() || !assignee.get().isEnabled()) {
+        redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
+        redirectAttributes.addFlashAttribute("flashMessage", "有効な担当者を選択してください。");
+
+        return "redirect:/edit/" + taskId;
+      }
     }
 
     // TODO: 保存失敗時の処理
@@ -604,12 +646,23 @@ public class TasksController {
     StringBuilder csv = new StringBuilder();
 
     csv.append("\uFEFF");
-    csv.append("タスクID,タイトル,ステータス,開始日時,期限,作成日時,更新日時\n");
+    csv.append("タスクID,タイトル,担当者,ステータス,開始日時,期限,作成日時,更新日時\n");
 
     for (var task : tasks) {
+      
+      String assigneeName = "未設定";
+
+      if (task.getAssigneeId() != null) {
+        var assignee = userRepository.findById(task.getAssigneeId());
+
+        if (assignee.isPresent()) {
+          assigneeName = assignee.get().getUsername();
+        }
+      }
 
       csv.append(task.getId()).append(",");
       csv.append(CsvUtils.escape(task.getTitle())).append(",");
+      csv.append(CsvUtils.escape(assigneeName)).append(",");
       csv.append(task.getTaskStatus()).append(",");
       csv.append(task.startTime()).append(",");
       csv.append(task.dueTime()).append(",");
