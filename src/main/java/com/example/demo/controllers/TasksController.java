@@ -372,28 +372,28 @@ public class TasksController {
    * ユーザー一覧画面
    */
   @GetMapping("/users")
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   public String usersPage(Model model, HttpServletRequest request,
     @RequestParam(name = "keyword", required = false) String keyword) {
   
-   if (keyword != null && !keyword.isBlank()) {
-      model.addAttribute("users", userRepository.findByUsernameContainingAndEnabled(keyword, 1));
-  }else {
-      model.addAttribute("users", userRepository.findByEnabled(1));
+    if (keyword != null && !keyword.isBlank()) {
+      model.addAttribute("users", userRepository.findByUsernameContaining(keyword));
+    } else {
+      model.addAttribute("users", userRepository.findAll());
+    }
+
+    model.addAttribute("keyword", keyword);
+    model.addAttribute("username", request.getRemoteUser());
+
+    return "users";
   }
 
-  model.addAttribute("keyword", keyword);
-  model.addAttribute("username", request.getRemoteUser());
-
-  return "users";
-}
-
   /**
-   * ユーザー無効化処理
+   * ユーザー有効/無効切替処理
    */
-  @PostMapping("/users/delete/{id}")
-  @PreAuthorize("isAuthenticated()")
-  public String deleteUser(@PathVariable("id") Integer id,
+  @PostMapping("/users/toggle/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
+  public String toggleUser(@PathVariable("id") Integer id,
       RedirectAttributes redirectAttributes,
       HttpServletRequest request) {
 
@@ -405,15 +405,21 @@ public class TasksController {
     }
 
     if (user.get().getUsername().equals(request.getRemoteUser())) {
-      redirectAttributes.addFlashAttribute("errorMessage", "ログイン中のユーザーは無効化できません。");
+      redirectAttributes.addFlashAttribute("errorMessage", "ログイン中のユーザーは変更できません。");
       return "redirect:/users";
     }
 
     var targetUser = user.get();
-    targetUser.setEnabled(0);
-    userRepository.save(targetUser);
 
-    redirectAttributes.addFlashAttribute("successMessage", "ユーザーを無効化しました。");
+    if (targetUser.getEnabled() == 1) {
+      targetUser.setEnabled(0);
+      redirectAttributes.addFlashAttribute("successMessage", "ユーザーを無効化しました。");
+    } else {
+      targetUser.setEnabled(1);
+      redirectAttributes.addFlashAttribute("successMessage", "ユーザーを有効化しました。");
+    }
+
+    userRepository.save(targetUser);
 
     return "redirect:/users";
   }
@@ -422,7 +428,7 @@ public class TasksController {
    * ユーザー編集画面
    */
   @GetMapping("/users/edit/{id}")
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   public String editUserPage(@PathVariable("id") Integer id,
       Model model,
       RedirectAttributes redirectAttributes,
@@ -450,7 +456,7 @@ public class TasksController {
    * ユーザー編集更新処理
    */
   @PostMapping("/users/edit/{id}")
-  @PreAuthorize("isAuthenticated()")
+  @PreAuthorize("hasRole('ADMIN')")
   public String updateUser(@PathVariable("id") Integer id,
       @ModelAttribute EditUserForm editUserForm,
       RedirectAttributes redirectAttributes,

@@ -14,5 +14,7 @@ public interface UserRepository extends CrudRepository<User, Integer> {
   public List<User> findByEnabled(Integer enabled);
 
   public List<User> findByUsernameContainingAndEnabled(String username, Integer enabled);
+  
+  public List<User> findByUsernameContaining(String username);
 
 }

@@ -25,9 +25,16 @@ public class SecurityConfig {
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
     http.authorizeHttpRequests(authorize -> authorize
-	    .requestMatchers("/login", "/signup", "/css/**", "/js/**").permitAll()
-	    .anyRequest().authenticated()
-	);
+      .requestMatchers("/login", "/signup", "/css/**", "/js/**").permitAll()
+    
+      // ユーザー管理は管理者のみ
+      .requestMatchers("/users/**").hasRole("ADMIN")
+
+      // タスク機能はログインユーザーなら利用可
+      .requestMatchers("/tasks/**").hasAnyRole("ADMIN", "USER")
+
+      .anyRequest().authenticated()
+    );
 
     http.formLogin(form -> {
       form.loginPage("/login").defaultSuccessUrl("/").permitAll();
