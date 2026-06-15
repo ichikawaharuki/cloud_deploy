@@ -35,6 +35,16 @@
     </div>
 
     <div class="mb-3">
+      <div class="form-label">優先度</div>
+      <select class="form-select" th:field="*{priority}">
+        <option value="高">高</option>
+        <option value="中">中</option>
+        <option value="低">低</option>
+      </select>
+      <div class="form-text">タスクの優先度</div>
+    </div>
+
+    <div class="mb-3">
       <div class="form-label">タスク状態</div>
       <select class="form-select" th:field="*{taskStatus}">
         <th:block th:each="status : ${taskStatuses}">

@@ -35,6 +35,15 @@
       <div id="due-time-help" class="form-text">タスク期限の年月日と日時</div>
     </div>
 
+    <div class="mb-3">
+      <label for="priority" class="form-label">優先度</label>
+      <select id="priority" class="form-select" th:field="*{priority}">
+        <option value="高">高</option>
+        <option value="中">中</option>
+        <option value="低">低</option>
+      </select>
+    </div>
+
     <button type="submit" class="btn btn-primary">作成する</button>
   </form>
 </section>

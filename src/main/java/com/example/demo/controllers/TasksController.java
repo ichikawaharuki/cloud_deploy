@@ -1,10 +1,16 @@
 package com.example.demo.controllers;
 
+import java.nio.charset.StandardCharsets;
+
 import javax.sql.DataSource;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -35,6 +41,7 @@ import com.example.demo.forms.SignUpForm;
 import com.example.demo.repositories.AuditLogRepository;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UserRepository;
+import com.example.demo.utils.CsvUtils;
 
 @Controller
 @RequestMapping(path = "/")
@@ -529,5 +536,103 @@ public class TasksController {
 			    .withUsername(user)
         .password(PasswordEncoderFactories.createDelegatingPasswordEncoder().encode(pass))
         .roles(role).build();
+  }
+
+  /**
+   * CSV出力機能（ユーザー出力） ENV_DEPLOY_CURRICULUM-12
+   */
+  @GetMapping("/users/csv")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<byte[]> downloadUsersCsv() {
+
+    var users = userRepository.findAll();
+
+    StringBuilder csv = new StringBuilder();
+
+    csv.append("\uFEFF");
+    csv.append("ユーザーID,ユーザー名,有効状態,権限\n");
+
+    for (var user : users) {
+
+      var authorities = jdbcTemplate.queryForList(
+        "select authority from authorities where username = ?",
+        String.class,
+        user.getUsername());
+
+      String authorityText = String.join(" / ", authorities);
+
+      csv.append(user.getId()).append(",");
+      csv.append(CsvUtils.escape(user.getUsername())).append(",");
+      csv.append(user.isEnabled() ? "有効" : "無効").append(",");
+      csv.append(CsvUtils.escape(authorityText));
+      csv.append("\n");
+    }
+
+    byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
+
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+    headers.setContentDisposition(
+      ContentDisposition.attachment()
+          .filename("users.csv", StandardCharsets.UTF_8)
+          .build());
+
+    headers.setCacheControl("no-cache, no-store, must-revalidate");
+    headers.add("Pragma", "no-cache");
+    headers.add("Expires", "0");
+
+    return ResponseEntity.ok()
+      .headers(headers)
+      .body(bytes);
+  }
+
+  /**
+   * CSV出力機能（タスク出力） ENV_DEPLOY_CURRICULUM-12
+   */
+  @GetMapping("/tasks/csv")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<byte[]> downloadTasksCsv(HttpServletRequest request) {
+
+    var loginUser = userRepository.findByUsername(request.getRemoteUser());
+
+    if (loginUser == null || loginUser.isEmpty()) {
+      return ResponseEntity.notFound().build();
+    }
+
+    var tasks = taskRepository.findByUserId(loginUser.get().getId());
+
+    StringBuilder csv = new StringBuilder();
+
+    csv.append("\uFEFF");
+    csv.append("タスクID,タイトル,ステータス,開始日時,期限,作成日時,更新日時\n");
+
+    for (var task : tasks) {
+
+      csv.append(task.getId()).append(",");
+      csv.append(CsvUtils.escape(task.getTitle())).append(",");
+      csv.append(task.getTaskStatus()).append(",");
+      csv.append(task.startTime()).append(",");
+      csv.append(task.dueTime()).append(",");
+      csv.append(task.createdAt()).append(",");
+      csv.append(task.updatedAt()).append("\n");
+    }
+
+    byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
+
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+    headers.setContentDisposition(
+        ContentDisposition.attachment()
+            .filename("tasks.csv", StandardCharsets.UTF_8)
+            .build());
+    
+    // CSVキャッシュ防止
+    headers.setCacheControl("no-cache, no-store, must-revalidate");
+    headers.add("Pragma", "no-cache");
+    headers.add("Expires", "0");
+
+    return ResponseEntity.ok()
+      .headers(headers)
+      .body(bytes);
   }
 }
