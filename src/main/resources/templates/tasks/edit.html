@@ -45,6 +45,16 @@
     </div>
 
     <div class="mb-3">
+      <label for="assigneeId" class="form-label">担当者</label>
+      <select id="assigneeId" class="form-select" th:field="*{assigneeId}">
+        <option value="">未選択</option>
+        <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">
+        </option>
+      </select>
+      <div class="form-text">タスクの担当者</div>
+    </div>
+
+    <div class="mb-3">
       <div class="form-label">タスク状態</div>
       <select class="form-select" th:field="*{taskStatus}">
         <th:block th:each="status : ${taskStatuses}">

@@ -14,6 +14,7 @@ public class EditTaskForm {
   private String startTime;
   private String dueTime;
   private String priority;
+  private Integer assigneeId;
 
   public static EditTaskForm factory(Task task) {
     var form = new EditTaskForm();
@@ -24,6 +25,7 @@ public class EditTaskForm {
     form.startTime = task.getStartTime().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
     form.dueTime = task.getDueTime().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
     form.priority = task.getPriority();
+    form.assigneeId = task.getAssigneeId();
 
     return form;
   }

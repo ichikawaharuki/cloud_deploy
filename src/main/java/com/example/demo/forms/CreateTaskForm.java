@@ -14,4 +14,5 @@ public class CreateTaskForm {
   private String startTime;
   private String dueTime;
   private String priority;
+  private Integer assigneeId;
 }
