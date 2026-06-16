@@ -7,6 +7,9 @@ import javax.sql.DataSource;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -38,6 +41,7 @@ import com.example.demo.forms.CreateTaskForm;
 import com.example.demo.forms.EditTaskForm;
 import com.example.demo.forms.EditUserForm;
 import com.example.demo.forms.SignUpForm;
+import com.example.demo.forms.TaskSearchForm;
 import com.example.demo.repositories.AuditLogRepository;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UserRepository;
@@ -67,8 +71,9 @@ public class TasksController {
   @GetMapping("/")
   @PreAuthorize("isAuthenticated()")
   public String index(Model model, HttpServletRequest request,
-      @ModelAttribute("flashMessage") String flashMessage,
-      @ModelAttribute("flashType") Object flashType) {
+    @ModelAttribute TaskSearchForm taskSearchForm,
+    @RequestParam(name = "page", defaultValue = "0") int page,
+    @ModelAttribute("flashMessage") String flashMessage) {
 
     // ログイン中のユーザ情報を取得
     var loginUser = userRepository.findByUsername(request.getRemoteUser());
@@ -77,7 +82,11 @@ public class TasksController {
       return "redirect:/login?logout";
     }
 
-    var tasks = taskRepository.findByUserId(loginUser.get().getId());
+    Pageable pageable = PageRequest.of(page, 20);
+
+    Page<Task> taskPage = taskRepository.searchTasks(loginUser.get().getId(), taskSearchForm.getKeyword(), taskSearchForm.getTaskStatus(), taskSearchForm.getAssigneeId(), pageable);
+
+    var tasks = taskPage.getContent();
 
     for (var task : tasks) {
       if (task.getAssigneeId() != null) {
@@ -105,7 +114,14 @@ public class TasksController {
     }
 
     model.addAttribute("entities", tasks);
+    model.addAttribute("taskPage", taskPage);
+    model.addAttribute("currentPage", page);
+    model.addAttribute("totalPages", taskPage.getTotalPages());
+
     model.addAttribute("username", request.getRemoteUser());
+    model.addAttribute("taskSearchForm", taskSearchForm);
+    model.addAttribute("taskStatuses", TaskStatus.list());
+    model.addAttribute("users", userRepository.findByEnabled(1));
 
     return "tasks/index";
   }
