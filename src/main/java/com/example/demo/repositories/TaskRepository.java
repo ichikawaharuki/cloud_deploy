@@ -1,5 +1,7 @@
 package com.example.demo.repositories;
 
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +14,7 @@ import com.example.demo.entities.Task;
 public interface TaskRepository extends CrudRepository<Task, Integer> {
 
   public Iterable<Task> findByUserId(Integer userId);
+  public Optional<Task> findByIdAndUserId(Integer id, Integer userId);
 
   @Query("""
       SELECT t
