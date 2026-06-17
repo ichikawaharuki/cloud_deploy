@@ -20,6 +20,45 @@
         </a>
       </div>
     </div>
+	<form th:action="@{/}" method="get" th:object="${taskSearchForm}" class="card mb-3">
+      <input type="hidden" name="page" value="0">
+      <div class="card-body">
+        <div class="row g-2 align-items-end">
+
+          <div class="col-md-4">
+            <label class="form-label">キーワード</label>
+            <input type="text"
+                   th:field="*{keyword}"
+                   class="form-control"
+                   placeholder="タイトルで検索">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">ステータス</label>
+            <select th:field="*{taskStatus}" class="form-select">
+              <option value="">すべて</option>
+              <option th:each="status : ${taskStatuses}"
+                      th:value="${status}"
+                      th:text="${status.label}">
+              </option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">担当者</label>
+            <select th:field="*{assigneeId}" class="form-select">
+              <option value="">すべて</option>
+              <option th:each="user : ${users}"
+                      th:value="${user.id}"
+                      th:text="${user.username}">
+              </option>
+            </select>
+          </div>
+          <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">検索</button>
+            <a th:href="@{/}" class="btn btn-secondary w-100">クリア</a>
+          </div>
+        </div>
+      </div>
+    </form>	
     <div class="gap-4 py-md-5 align-items-center justify-content-center">
       <div class="list-group d-flex flex-column">
         <th:block th:if="${flashMessage}">
@@ -41,7 +80,7 @@
                 <span th:if="${entity.priority == '高'}" class="badge bg-danger">優先度：高</span>
                 <span th:if="${entity.priority == '中'}" class="badge bg-warning text-dark">優先度：中</span>
                 <span th:if="${entity.priority == '低'}" class="badge bg-success">優先度：低</span>
-				<span class="badge bg-secondary" th:text="'担当者：' + ${entity.assigneeName}"></span>
+                <span class="badge bg-secondary" th:text="'担当者：' + ${entity.assigneeName}"></span>
                 <small class="d-block text-body-secondary">
                   <svg class="bi me-1" width="1em" height="1em">
                   <use xlink:href="#calendar-event" />
@@ -69,6 +108,49 @@
           <div class="alert alert-success" role="alert">
             タスクはありません！</div>
         </th:block>
+        <nav th:if="${totalPages > 1}" class="mt-3">
+          <ul class="pagination justify-content-center">
+
+            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+              <a class="page-link"
+                 th:href="@{/(
+                   page=${currentPage - 1},
+                   keyword=${taskSearchForm.keyword},
+                   taskStatus=${taskSearchForm.taskStatus},
+                   assigneeId=${taskSearchForm.assigneeId}
+                 )}">
+                前へ
+              </a>
+            </li>
+
+            <li class="page-item"
+                th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                th:classappend="${i == currentPage} ? 'active'">
+              <a class="page-link"
+                 th:href="@{/(
+                   page=${i},
+                   keyword=${taskSearchForm.keyword},
+                   taskStatus=${taskSearchForm.taskStatus},
+                   assigneeId=${taskSearchForm.assigneeId}
+                 )}"
+                 th:text="${i + 1}">
+              </a>
+            </li>
+
+            <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+              <a class="page-link"
+                 th:href="@{/(
+                   page=${currentPage + 1},
+                   keyword=${taskSearchForm.keyword},
+                   taskStatus=${taskSearchForm.taskStatus},
+                   assigneeId=${taskSearchForm.assigneeId}
+                 )}">
+                次へ
+              </a>
+            </li>
+
+          </ul>
+        </nav>
       </div>
     </div>
 
