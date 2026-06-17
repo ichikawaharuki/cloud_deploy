@@ -96,6 +96,32 @@ public class Task {
   public void setAssigneeName(String assigneeName) {
     this.assigneeName = assigneeName;
   }
+  
+  public boolean isOverdue() {
+    if (this.dueTime == null) {
+      return false;
+    }
+
+    if (this.taskStatus == TaskStatus.DONE) {
+      return false;
+    }
+    
+    return LocalDateTime.now().isAfter(this.dueTime);
+  }
+
+  public boolean isDueSoon() {
+    if (this.dueTime == null) {
+      return false;
+    }
+
+    if (this.taskStatus == TaskStatus.DONE) {
+      return false;
+    }
+
+    var now = LocalDateTime.now();
+
+    return !now.isAfter(this.dueTime) && this.dueTime.isBefore(now.plusDays(3));
+  }
 
   private String strftime(LocalDateTime localDateTime) {
     return localDateTime.format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss"));

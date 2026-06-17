@@ -68,11 +68,18 @@
           </div>
         </th:block>
         <th:block th:if="${entities.iterator().hasNext()}"
-          th:each="entity : ${entities}">
-          <div class="list-group-item d-flex gap-3 justify-content-between">
+                  th:each="entity : ${entities}">
+          <div class="list-group-item d-flex gap-3 justify-content-between"
+               th:classappend="${entity.overdue} ? ' border-danger bg-danger-subtle' : (${entity.dueSoon} ? ' border-warning bg-warning-subtle' : '')">
             <div>
               <span class="pt-1 form-checked-content">
                 <strong th:text="${entity.title}"></strong>
+                <span th:if="${entity.overdue}" class="badge bg-danger ms-2">
+                  期限超過
+                </span>
+                <span th:if="${!entity.overdue and entity.dueSoon}" class="badge bg-warning text-dark ms-2">
+                  期限間近
+                </span>
                 <span class="badge"
                   th:classappend="${entity.taskStatus.badgeType()}"
                   th:text="${entity.taskStatus.label}"></span>
