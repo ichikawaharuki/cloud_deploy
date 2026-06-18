@@ -2,6 +2,7 @@ package com.example.demo.controllers;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import javax.sql.DataSource;
@@ -86,11 +87,23 @@ public class TasksController {
 
     Pageable pageable = PageRequest.of(page, 20);
 
+    Integer loginUserId = loginUser.get().getId();
+
+    long notStartedCount = taskRepository.countByUserIdAndTaskStatus(loginUserId, TaskStatus.NOT_STARTED);
+
+    long inProgressCount = taskRepository.countByUserIdAndTaskStatus(loginUserId, TaskStatus.IN_PROGRESS);
+
+    long doneCount = taskRepository.countByUserIdAndTaskStatus(loginUserId, TaskStatus.DONE);
+
+    long overdueCount = taskRepository.countOverdueTasks(loginUserId, LocalDateTime.now());
+
+    var recentTasks = taskRepository.findTop5ByUserIdOrderByUpdatedAtDesc(loginUserId);
+
     Page<Task> taskPage = taskRepository.searchTasks(loginUser.get().getId(), taskSearchForm.getKeyword(), taskSearchForm.getTaskStatus(), taskSearchForm.getAssigneeId(), pageable);
 
     var tasks = taskPage.getContent();
 
-    for (var task : tasks) {
+    for (var task : recentTasks) {
       if (task.getAssigneeId() != null) {
         var assignee = userRepository.findById(task.getAssigneeId());
 
@@ -114,6 +127,12 @@ public class TasksController {
       model.addAttribute("flashType", Flash.SUCCESS);
       model.addAttribute("flashMessage", "ようこそ" + request.getRemoteUser() + "さん！");
     }
+    
+    model.addAttribute("notStartedCount", notStartedCount);
+    model.addAttribute("inProgressCount", inProgressCount);
+    model.addAttribute("doneCount", doneCount);
+    model.addAttribute("overdueCount", overdueCount);
+    model.addAttribute("recentTasks", recentTasks);
 
     model.addAttribute("entities", tasks);
     model.addAttribute("taskPage", taskPage);

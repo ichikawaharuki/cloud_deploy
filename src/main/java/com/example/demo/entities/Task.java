@@ -33,7 +33,9 @@ public class Task {
   private LocalDateTime startTime;
   @Getter
   private LocalDateTime dueTime;
+  @Getter
   private LocalDateTime createdAt;
+  @Getter
   private LocalDateTime updatedAt;
   @Getter
   private String priority;
@@ -124,6 +126,10 @@ public class Task {
   }
 
   private String strftime(LocalDateTime localDateTime) {
+    if (localDateTime == null) {
+      return "";
+    }
+
     return localDateTime.format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss"));
   }
 }

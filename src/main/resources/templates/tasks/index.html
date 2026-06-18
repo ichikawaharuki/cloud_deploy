@@ -11,8 +11,8 @@
   <section layout:fragment="content">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
-        <h2 class="mb-1">タスク一覧</h2>
-        <div class="text-muted">登録済みタスクの確認・編集を行います</div>
+        <h2 class="mb-1">ダッシュボード</h2>
+        <div class="text-muted">タスク状況の概要を確認できます</div>
       </div>
       <div>
         <a th:href="@{/tasks/csv}" class="btn btn-success">
@@ -20,7 +20,86 @@
         </a>
       </div>
     </div>
-	<form th:action="@{/}" method="get" th:object="${taskSearchForm}" class="card mb-3">
+    <th:block th:if="${flashMessage}">
+      <div class="alert" th:classappend="${flashType.alertType()}" role="alert">
+        <span th:text="${flashMessage}"></span>
+      </div>
+    </th:block>	
+    <!-- 追加：件数カード -->
+    <div class="row mb-4">
+      <div class="col-md-3 mb-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted mb-1">未着手</div>
+            <div class="fs-2 fw-bold" th:text="${notStartedCount}">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted mb-1">進行中</div>
+            <div class="fs-2 fw-bold" th:text="${inProgressCount}">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="card text-center h-100">
+          <div class="card-body">
+            <div class="text-muted mb-1">完了</div>
+            <div class="fs-2 fw-bold" th:text="${doneCount}">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3 mb-3">
+        <div class="card text-center h-100 border-danger">
+          <div class="card-body">
+            <div class="text-danger mb-1">期限超過</div>
+            <div class="fs-2 fw-bold text-danger" th:text="${overdueCount}">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 追加：最近更新されたタスク -->
+    <div class="card mb-4">
+      <div class="card-header fw-bold">
+        最近更新されたタスク
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>タイトル</th>
+              <th>ステータス</th>
+              <th>担当者</th>
+              <th>期限</th>
+              <th>更新日時</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="task : ${recentTasks}">
+              <td th:text="${task.title}">タスク名</td>
+              <td>
+                <span class="badge"
+                      th:classappend="${task.taskStatus.badgeType()}"
+                      th:text="${task.taskStatus.label}">
+                  未着手
+                </span>
+              </td>
+              <td th:text="${task.assigneeName}">未設定</td>
+             <td th:text="${task.dueTime()}">2026/06/18 18:00:00</td>
+              <td th:text="${task.updatedAt()}">2026/06/18 10:00:00</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(recentTasks)}">
+              <td colspan="5" class="text-center text-muted py-3">
+                最近更新されたタスクはありません
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <form th:action="@{/}" method="get" th:object="${taskSearchForm}" class="card mb-3">
       <input type="hidden" name="page" value="0">
       <div class="card-body">
         <div class="row g-2 align-items-end">
@@ -61,12 +140,6 @@
     </form>	
     <div class="gap-4 py-md-5 align-items-center justify-content-center">
       <div class="list-group d-flex flex-column">
-        <th:block th:if="${flashMessage}">
-          <div class="alert" th:classappend="${flashType.alertType()}"
-            role="alert">
-            <span th:text="${flashMessage}"></span>
-          </div>
-        </th:block>
         <th:block th:if="${entities.iterator().hasNext()}"
                   th:each="entity : ${entities}">
           <div class="list-group-item d-flex gap-3 justify-content-between"
