@@ -15,33 +15,55 @@
   <div class="fs-3 mb-3">
     編集中のタスク：<th:block th:text="${editTaskForm.getTitle()}"></th:block>
   </div>
-  <form method="post" th:action="@{/edit/{taskId}(taskId = ${editTaskForm.getId()})}" th:object="${editTaskForm}">
+
+  <form method="post" th:action="@{/edit/{taskId}(taskId=${editTaskForm.id})}" th:object="${editTaskForm}">
     <div class="mb-3">
       <label for="title" class="form-label">タスク内容</label>
       <input type="text" class="form-control" id="title" aria-describedby="title-help" th:field="*{title}">
       <div id="title-help" class="form-text">タスクのタイトル・説明</div>
+
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('title')}"
+           th:errors="*{title}">
+      </div>
     </div>
 
     <div class="mb-3">
       <label for="start-time" class="form-label">タスク開始日時</label>
       <input type="datetime-local" id="start-time" class="form-control" th:field="*{startTime}">
       <div id="start-time-help" class="form-text">タスクが始まる年月日と日時</div>
+
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('startTime')}"
+           th:errors="*{startTime}">
+      </div>
     </div>
 
     <div class="mb-3">
       <label for="due-time" class="form-label">タスク期限日時</label>
       <input type="datetime-local" id="due-time" class="form-control" th:field="*{dueTime}">
       <div id="due-time-help" class="form-text">タスク期限の年月日と日時</div>
+
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('dueTime')}"
+           th:errors="*{dueTime}">
+      </div>
     </div>
 
     <div class="mb-3">
       <div class="form-label">優先度</div>
       <select class="form-select" th:field="*{priority}">
+        <option value="">選択してください</option>
         <option value="高">高</option>
         <option value="中">中</option>
         <option value="低">低</option>
       </select>
       <div class="form-text">タスクの優先度</div>
+
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('priority')}"
+           th:errors="*{priority}">
+      </div>
     </div>
 
     <div class="mb-3">
@@ -52,16 +74,27 @@
         </option>
       </select>
       <div class="form-text">タスクの担当者</div>
+
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('assigneeId')}"
+           th:errors="*{assigneeId}">
+      </div>
     </div>
 
     <div class="mb-3">
       <div class="form-label">タスク状態</div>
       <select class="form-select" th:field="*{taskStatus}">
+        <option value="">選択してください</option>
         <th:block th:each="status : ${taskStatuses}">
-          <option th:value="${status.getStatus()}" th:text="${status.label}" th:selected="${status.isEqual(editTaskForm.taskStatus)}"/>
+          <option th:value="${status.getStatus()}" th:text="${status.label}"></option>
         </th:block>
       </select>
       <div id="task-status-help" class="form-text">タスクの状態</div>
+
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('taskStatus')}"
+           th:errors="*{taskStatus}">
+      </div>
     </div>
 
     <div class="d-flex gap-2">
