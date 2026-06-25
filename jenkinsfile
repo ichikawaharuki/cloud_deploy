@@ -10,7 +10,11 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                sh 'docker compose up -d --force-recreate'
+                sh '''
+                    docker rm -f todo_application_stg-java || true
+                    docker rm -f todo_application_stg-mysql || true
+                    docker compose up -d --force-recreate
+                '''
             }
         }
 
