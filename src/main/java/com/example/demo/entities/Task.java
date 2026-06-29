@@ -98,6 +98,11 @@ public class Task {
   public void setAssigneeName(String assigneeName) {
     this.assigneeName = assigneeName;
   }
+
+  public void markAsOverdue() {
+    this.taskStatus = TaskStatus.OVERDUE;
+    this.updatedAt = LocalDateTime.now();
+  }
   
   public boolean isOverdue() {
     if (this.dueTime == null) {

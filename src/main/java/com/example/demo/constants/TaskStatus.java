@@ -1,15 +1,16 @@
 package com.example.demo.constants;
 
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.Arrays;
+
+import lombok.Getter;
 
 @Getter
 public enum TaskStatus {
   NOT_STARTED(0, "Not Started", "warning"),
   IN_PROGRESS(1, "In Progress", "primary"),
-  DONE(2, "Done", "dark");
+  DONE(2, "Done", "dark"),
+  OVERDUE(3, "Overdue", "danger");
 
   private final Integer status;
   private final String label;
@@ -22,7 +23,7 @@ public enum TaskStatus {
   }
 
   public static ArrayList<TaskStatus> list() {
-    return new ArrayList<>(Arrays.asList(NOT_STARTED, IN_PROGRESS, DONE));
+   return new ArrayList<>(Arrays.asList(NOT_STARTED, IN_PROGRESS, DONE, OVERDUE));
   }
 
   public static TaskStatus convertFromStatus(Integer status) {
