@@ -20,28 +20,44 @@
       <label for="title" class="form-label">タスク内容</label>
       <input type="text" class="form-control" id="title" aria-describedby="title-help" th:field="*{title}">
       <div id="title-help" class="form-text">タスクのタイトル・説明</div>
-      <div th:each="error : ${#fields.detailedErrors()}" class="text text-danger" th:text="${error.message}"></div>
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('title')}"
+           th:errors="*{title}">
+      </div>
     </div>
 
     <div class="mb-3">
       <label for="start-time" class="form-label">タスク開始日時</label>
       <input type="datetime-local" id="start-time" class="form-control" th:field="*{startTime}">
       <div id="start-time-help" class="form-text">タスクが始まる年月日と日時</div>
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('startTime')}"
+           th:errors="*{startTime}">
+      </div>
     </div>
 
     <div class="mb-3">
       <label for="due-time" class="form-label">タスク期限日時</label>
       <input type="datetime-local" id="due-time" class="form-control" th:field="*{dueTime}">
       <div id="due-time-help" class="form-text">タスク期限の年月日と日時</div>
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('dueTime')}"
+           th:errors="*{dueTime}">
+      </div>
     </div>
 
     <div class="mb-3">
       <label for="priority" class="form-label">優先度</label>
       <select id="priority" class="form-select" th:field="*{priority}">
+        <option value="">選択してください</option>
         <option value="高">高</option>
         <option value="中">中</option>
         <option value="低">低</option>
       </select>
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('priority')}"
+           th:errors="*{priority}">
+      </div>
     </div>
 
     <div class="mb-3">
@@ -54,6 +70,10 @@
 
       <div class="form-text">
         タスクの担当者を選択してください
+      </div>
+      <div class="text-danger small mt-1"
+           th:if="${#fields.hasErrors('assigneeId')}"
+           th:errors="*{assigneeId}">
       </div>
     </div>
 

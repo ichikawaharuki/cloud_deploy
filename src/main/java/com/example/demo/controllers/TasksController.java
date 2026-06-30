@@ -19,13 +19,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,6 +47,12 @@ import com.example.demo.repositories.AuditLogRepository;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UserRepository;
 import com.example.demo.utils.CsvUtils;
+import com.example.demo.validators.ChangePasswordFormValidator;
+import com.example.demo.validators.CreateTaskFormValidator;
+import com.example.demo.validators.EditTaskFormValidator;
+import com.example.demo.validators.EditUserFormValidator;
+import com.example.demo.validators.SignUpFormValidator;
+import com.example.demo.validators.TaskSearchFormValidator;
 
 @Controller
 @RequestMapping(path = "/")
@@ -67,6 +71,24 @@ public class TasksController {
 
   @Autowired
   private JdbcTemplate jdbcTemplate;
+  
+  @Autowired
+  private SignUpFormValidator signUpFormValidator;
+  
+  @Autowired
+  private CreateTaskFormValidator createTaskFormValidator;
+  
+  @Autowired
+  private EditTaskFormValidator editTaskFormValidator;
+  
+  @Autowired
+  private ChangePasswordFormValidator changePasswordFormValidator;
+  
+  @Autowired
+  private EditUserFormValidator editUserFormValidator;
+  
+  @Autowired
+  private TaskSearchFormValidator taskSearchFormValidator;
 
   /**
    * トップ画面 / タスク一覧画面
@@ -75,6 +97,7 @@ public class TasksController {
   @PreAuthorize("isAuthenticated()")
   public String index(Model model, HttpServletRequest request,
     @ModelAttribute TaskSearchForm taskSearchForm,
+    BindingResult result,
     @RequestParam(name = "page", defaultValue = "0") int page,
     @ModelAttribute("flashMessage") String flashMessage) {
 
@@ -83,6 +106,26 @@ public class TasksController {
     if (loginUser == null || loginUser.isEmpty()) {
       // 取得できなかったらログアウトさせる
       return "redirect:/login?logout";
+    }
+    
+    taskSearchFormValidator.validate(taskSearchForm, result);
+
+    if (result.hasErrors()) {
+      model.addAttribute("username", request.getRemoteUser());
+      model.addAttribute("taskSearchForm", taskSearchForm);
+      model.addAttribute("taskStatuses", TaskStatus.list());
+      model.addAttribute("users", userRepository.findByEnabled(1));
+
+      model.addAttribute("entities", java.util.List.of());
+      model.addAttribute("recentTasks", java.util.List.of());
+      model.addAttribute("notStartedCount", 0);
+      model.addAttribute("inProgressCount", 0);
+      model.addAttribute("doneCount", 0);
+      model.addAttribute("overdueCount", 0);
+      model.addAttribute("currentPage", 0);
+      model.addAttribute("totalPages", 0);
+
+      return "tasks/index";
     }
 
     Pageable pageable = PageRequest.of(page, 20);
@@ -175,7 +218,7 @@ public class TasksController {
    */
   @PostMapping("/add")
   @PreAuthorize("isAuthenticated()")
-  public String create(@ModelAttribute @Validated CreateTaskForm createTaskForm,
+  public String create(@ModelAttribute CreateTaskForm createTaskForm,
       BindingResult result, RedirectAttributes redirectAttributes, HttpServletRequest request,
       Model model) {
 
@@ -187,26 +230,14 @@ public class TasksController {
     }
 
     // バリデーション
+    createTaskFormValidator.validate(createTaskForm, result);
+
     if (result.hasErrors()) {
       model.addAttribute("createTaskForm", createTaskForm);
       model.addAttribute("users", userRepository.findByEnabled(1));
       model.addAttribute("username", request.getRemoteUser());
 
       return "tasks/add";
-    }
-    
-    // 不正な担当者ID対策
-    if (createTaskForm.getAssigneeId() != null) {
-      var assignee = userRepository.findById(createTaskForm.getAssigneeId());
-
-      if (assignee.isEmpty() || !assignee.get().isEnabled()) {
-        model.addAttribute("errorMessage", "有効な担当者を選択してください。");
-        model.addAttribute("createTaskForm", createTaskForm);
-        model.addAttribute("users", userRepository.findByEnabled(1));
-        model.addAttribute("username", request.getRemoteUser());
-
-        return "tasks/add";
-      }
     }
 
     // TODO: 保存失敗時の処理
@@ -264,8 +295,11 @@ public class TasksController {
   @PostMapping("/edit/{taskId}")
   @PreAuthorize("isAuthenticated()")
   public String update(@PathVariable("taskId") Integer taskId,
-      @ModelAttribute EditTaskForm editTaskForm, RedirectAttributes redirectAttributes,
-      HttpServletRequest request) {
+      @ModelAttribute EditTaskForm editTaskForm,
+      BindingResult result,
+      RedirectAttributes redirectAttributes,
+      HttpServletRequest request,
+      Model model) {
     var task = taskRepository.findById(taskId);
 
     // ログイン中のユーザ情報を取得
@@ -285,15 +319,16 @@ public class TasksController {
       return "redirect:/";
     }
     
-    if (editTaskForm.getAssigneeId() != null) {
-      var assignee = userRepository.findById(editTaskForm.getAssigneeId());
+    editTaskFormValidator.validate(editTaskForm, result);
 
-      if (assignee.isEmpty() || !assignee.get().isEnabled()) {
-        redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
-        redirectAttributes.addFlashAttribute("flashMessage", "有効な担当者を選択してください。");
+    if (result.hasErrors()) {
+      editTaskForm.setId(taskId);
+      model.addAttribute("editTaskForm", editTaskForm);
+      model.addAttribute("taskStatuses", TaskStatus.list());
+      model.addAttribute("users", userRepository.findByEnabled(1));
+      model.addAttribute("username", request.getRemoteUser());
 
-        return "redirect:/edit/" + taskId;
-      }
+      return "tasks/edit";
     }
 
     // TODO: 保存失敗時の処理
@@ -349,43 +384,22 @@ public class TasksController {
 
   @PostMapping("/signup")
   @PreAuthorize("permitAll")
-  public String signupPage(@ModelAttribute SignUpForm signUpForm,
+  public String signupPage(
+      @ModelAttribute SignUpForm signUpForm,
+      BindingResult result,
       HttpServletRequest request,
       Model model) {
-	  
-	if (signUpForm.getUsername() == null || signUpForm.getUsername().isBlank()) {
-	  model.addAttribute("errorMessage", "ユーザー名を入力してください。");
-	  model.addAttribute("signUpForm", signUpForm);
-	  return "signup";
-	}
+  
+    signUpFormValidator.validate(signUpForm, result);
 
-	if (signUpForm.getPassword() == null || signUpForm.getPassword().isBlank()) {
-	  model.addAttribute("errorMessage", "パスワードを入力してください。");
-	  model.addAttribute("signUpForm", signUpForm);
-	  return "signup";
-	}
-
-	if (signUpForm.getPasswordConfirm() == null || signUpForm.getPasswordConfirm().isBlank()) {
-	  model.addAttribute("errorMessage", "パスワード確認を入力してください。");
-	  model.addAttribute("signUpForm", signUpForm);
-	  return "signup";
-	}
-
-    if (!signUpForm.getPassword().equals(signUpForm.getPasswordConfirm())) {
-      model.addAttribute("errorMessage", "パスワードとパスワード確認が一致しません。");
+    if (result.hasErrors()) {
       model.addAttribute("signUpForm", signUpForm);
       return "signup";
-    }
-    
-    if (isWeakPassword(signUpForm.getPassword())) {
-    	  model.addAttribute("errorMessage", "パスワードは8文字以上で、英字と数字をそれぞれ1文字以上含めてください。");
-    	  model.addAttribute("signUpForm", signUpForm);
-    	  return "signup";
     }
 
     var existsUser = userRepository.findByUsername(signUpForm.getUsername());
     if (existsUser.isPresent()) {
-      model.addAttribute("errorMessage", "このユーザー名は既に使用されています。");
+      result.rejectValue("username", "duplicate", "このユーザー名は既に使用されています。");
       model.addAttribute("signUpForm", signUpForm);
       return "signup";
     }
@@ -393,17 +407,12 @@ public class TasksController {
     var user = User.factory();
 
     user.setUsername(signUpForm.getUsername());
-    user.setPassword(
-        PasswordEncoderFactories.createDelegatingPasswordEncoder()
-            .encode(signUpForm.getPassword()));
+    user.setPassword(PasswordEncoderFactories.createDelegatingPasswordEncoder().encode(signUpForm.getPassword()));
     user.setEnabled(1);
 
     userRepository.save(user);
 
-    jdbcTemplate.update(
-        "insert into authorities(username, authority) values (?, ?)",
-        signUpForm.getUsername(),
-        "ROLE_USER");
+    jdbcTemplate.update("insert into authorities(username, authority) values (?, ?)", signUpForm.getUsername(), "ROLE_USER");
 
     return "redirect:/login";
   }
@@ -424,7 +433,9 @@ public class TasksController {
    */
   @PostMapping("/password")
   @PreAuthorize("isAuthenticated()")
-  public String changePassword(@ModelAttribute ChangePasswordForm changePasswordForm,
+  public String changePassword(
+      @ModelAttribute ChangePasswordForm changePasswordForm,
+      BindingResult result,
       HttpServletRequest request,
       Model model) {
 
@@ -432,6 +443,13 @@ public class TasksController {
 
     if (loginUser == null || loginUser.isEmpty()) {
       return "redirect:/login?logout";
+    }
+
+    changePasswordFormValidator.validate(changePasswordForm, result);
+
+    if (result.hasErrors()) {
+      model.addAttribute("changePasswordForm", changePasswordForm);
+      return "password";
     }
 
     var user = loginUser.get();
@@ -443,21 +461,7 @@ public class TasksController {
         changePasswordForm.getCurrentPassword(),
         user.getPassword())) {
 
-      model.addAttribute("errorMessage", "現在のパスワードが正しくありません。");
-      model.addAttribute("changePasswordForm", changePasswordForm);
-      return "password";
-    }
-
-    if (!changePasswordForm.getNewPassword()
-        .equals(changePasswordForm.getNewPasswordConfirm())) {
-
-      model.addAttribute("errorMessage", "新しいパスワードと確認用パスワードが一致しません。");
-      model.addAttribute("changePasswordForm", changePasswordForm);
-      return "password";
-    }
-    
-    if (isWeakPassword(changePasswordForm.getNewPassword())) {
-      model.addAttribute("errorMessage", "新しいパスワードは8文字以上で、英字と数字をそれぞれ1文字以上含めてください。");
+      result.rejectValue("currentPassword", "invalid", "現在のパスワードが正しくありません。");
       model.addAttribute("changePasswordForm", changePasswordForm);
       return "password";
     }
@@ -563,6 +567,7 @@ public class TasksController {
   @PreAuthorize("hasRole('ADMIN')")
   public String updateUser(@PathVariable("id") Integer id,
       @ModelAttribute EditUserForm editUserForm,
+      BindingResult result,
       RedirectAttributes redirectAttributes,
       Model model,
       HttpServletRequest request) {
@@ -574,20 +579,14 @@ public class TasksController {
       return "redirect:/users";
     }
 
-    if (editUserForm.getUsername() == null || editUserForm.getUsername().isBlank()) {
-      model.addAttribute("errorMessage", "ユーザー名を入力してください。");
+    editUserForm.setId(id);
+
+    editUserFormValidator.validate(editUserForm, result);
+
+    if (result.hasErrors()) {
       model.addAttribute("editUserForm", editUserForm);
       model.addAttribute("username", request.getRemoteUser());
-      return "user-edit";
-    }
 
-    var existingUser = userRepository.findByUsername(editUserForm.getUsername());
-
-    if (existingUser.isPresent()
-        && !existingUser.get().getId().equals(id)) {
-      model.addAttribute("errorMessage", "このユーザー名は既に使用されています。");
-      model.addAttribute("editUserForm", editUserForm);
-      model.addAttribute("username", request.getRemoteUser());
       return "user-edit";
     }
 
@@ -609,36 +608,6 @@ public class TasksController {
     redirectAttributes.addFlashAttribute("successMessage", "ユーザー情報を更新しました。");
 
     return "redirect:/users";
-  }
-
-  /**
-   * パスワード強度チェック ENV_DEPLOY_CURRICULUM-7
-   */
-  private boolean isWeakPassword(String password) {
-	if (password == null) {
-	  return true;
-	}
-
-	if (password.length() < 8) {
-	  return true;
-	}
-
-	if (!password.matches(".*[a-zA-Z].*")) {
-	  return true;
-	}
-
-	if (!password.matches(".*[0-9].*")) {
-	  return true;
-	}
-
-	return false;
-  }
-
-  private UserDetails makeUser(String user, String pass, String role) {
-	  return org.springframework.security.core.userdetails.User
-			    .withUsername(user)
-        .password(PasswordEncoderFactories.createDelegatingPasswordEncoder().encode(pass))
-        .roles(role).build();
   }
 
   /**
