@@ -31,6 +31,7 @@ public interface TaskRepository extends CrudRepository<Task, Integer> {
       AND
         t.dueTime < :now
       """)
+  
   public long countOverdueTasks(
       @Param("userId") Integer userId,
       @Param("now") LocalDateTime now);
@@ -50,10 +51,25 @@ public interface TaskRepository extends CrudRepository<Task, Integer> {
         (:assigneeId IS NULL OR t.assigneeId = :assigneeId)
       ORDER BY t.id DESC
       """)
+  
   public Page<Task> searchTasks(
       @Param("userId") Integer userId,
       @Param("keyword") String keyword,
       @Param("taskStatus") TaskStatus taskStatus,
       @Param("assigneeId") Integer assigneeId,
       Pageable pageable);
+
+  @Query("""
+      SELECT t
+      FROM Task t
+      WHERE
+        t.dueTime < :now
+      AND
+        t.taskStatus <> com.example.demo.constants.TaskStatus.DONE
+      AND
+        t.taskStatus <> com.example.demo.constants.TaskStatus.OVERDUE
+      """)
+  
+  public List<Task> findTasksToUpdateOverdue(
+      @Param("now") LocalDateTime now);
 }
