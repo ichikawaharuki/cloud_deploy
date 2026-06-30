@@ -252,6 +252,42 @@ public class TasksController {
     return "redirect:/";
   }
 
+  /**
+   * タスク詳細画面
+   */
+  @GetMapping("/tasks/{id}")
+  @PreAuthorize("isAuthenticated()")
+  public String detail(
+      @PathVariable Integer id,
+      Model model,
+      RedirectAttributes redirectAttributes,
+      Principal principal,
+      HttpServletRequest request) {
+
+    User loginUser = userRepository.findByUsername(principal.getName()).orElseThrow();
+
+    Optional<Task> taskOpt = taskRepository.findByIdAndUserId(id, loginUser.getId());
+
+    if (taskOpt.isEmpty()) {
+      redirectAttributes.addFlashAttribute("flashMessage", "対象のタスクが存在しません。");
+      redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
+
+      return "redirect:/";
+    }
+
+    Task task = taskOpt.get();
+
+    if (task.getAssigneeId() != null) {
+      userRepository.findById(task.getAssigneeId()).ifPresent(user -> task.setAssigneeName(user.getUsername()));
+    } else {
+      task.setAssigneeName("未設定");
+    }
+
+    model.addAttribute("task", task);
+    model.addAttribute("username", request.getRemoteUser());
+
+    return "tasks/detail";
+  }
 
   /**
    * タスク編集画面 存在しないタスクの id が指定された場合、タスク一覧画面に戻す
