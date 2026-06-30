@@ -1,5 +1,7 @@
 package com.example.demo.repositories;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -14,7 +16,26 @@ import com.example.demo.entities.Task;
 public interface TaskRepository extends CrudRepository<Task, Integer> {
 
   public Iterable<Task> findByUserId(Integer userId);
+
   public Optional<Task> findByIdAndUserId(Integer id, Integer userId);
+
+  public long countByUserIdAndTaskStatus(Integer userId, TaskStatus taskStatus);
+
+  @Query("""
+      SELECT COUNT(t)
+      FROM Task t
+      WHERE
+        t.userId = :userId
+      AND
+        t.taskStatus <> com.example.demo.constants.TaskStatus.DONE
+      AND
+        t.dueTime < :now
+      """)
+  public long countOverdueTasks(
+      @Param("userId") Integer userId,
+      @Param("now") LocalDateTime now);
+
+  public List<Task> findTop5ByUserIdOrderByUpdatedAtDesc(Integer userId);
 
   @Query("""
       SELECT t
