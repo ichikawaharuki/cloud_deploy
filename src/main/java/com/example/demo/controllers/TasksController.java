@@ -1,6 +1,8 @@
 package com.example.demo.controllers;
 
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
+import java.util.Optional;
 
 import javax.sql.DataSource;
 
@@ -287,6 +289,30 @@ public class TasksController {
   }
 
   // TODO: タスク削除
+  @PostMapping("/tasks/{id}/delete")
+  @PreAuthorize("isAuthenticated()")
+  public String deleteTask(
+    @PathVariable Integer id,
+    Principal principal,
+    RedirectAttributes redirectAttributes) {
+
+    User loginUser = userRepository.findByUsername(principal.getName()).orElseThrow();
+
+    Optional<Task> taskOpt = taskRepository.findByIdAndUserId(id, loginUser.getId());
+
+    if (taskOpt.isEmpty()) {
+      redirectAttributes.addFlashAttribute("flashMessage", "削除対象のタスクが存在しません。");
+      redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
+      return "redirect:/";
+    }
+
+    taskRepository.delete(taskOpt.get());
+
+    redirectAttributes.addFlashAttribute("flashMessage", "タスクを削除しました。");
+    redirectAttributes.addFlashAttribute("flashType", Flash.SUCCESS);
+
+    return "redirect:/";
+  }
   
   
   @GetMapping("/login")

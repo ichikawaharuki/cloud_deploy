@@ -64,7 +64,24 @@
       <div id="task-status-help" class="form-text">タスクの状態</div>
     </div>
 
-    <button type="submit" class="btn btn-primary">変更を確定する</button>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">
+        変更を確定する
+      </button>
+
+      <a th:href="@{/}" class="btn btn-secondary">
+        戻る
+      </a>
+    </div>
+  </form>
+
+  <form th:action="@{/tasks/{id}/delete(id=${editTaskForm.id})}"
+        method="post"
+        class="mt-2"
+        onsubmit="return confirm('このタスクを削除しますか？');">
+    <button type="submit" class="btn btn-danger">
+      削除
+    </button>
   </form>
 </section>
 </body>

@@ -69,8 +69,7 @@
         </th:block>
         <th:block th:if="${entities.iterator().hasNext()}"
           th:each="entity : ${entities}">
-          <label
-            class="list-group-item d-flex gap-3 justify-content-between">
+          <div class="list-group-item d-flex gap-3 justify-content-between">
             <div>
               <span class="pt-1 form-checked-content">
                 <strong th:text="${entity.title}"></strong>
@@ -97,11 +96,22 @@
 -->            
               </span>
             </div>
-            <div class="u-text-vertical-align-center">
+            <div class="u-text-vertical-align-center d-flex gap-2 align-items-center">
               <a th:href="'/edit/' + ${entity.id}"
-                class="text-body-secondary small">タスクを編集する</a>
+                 class="text-body-secondary small">
+                タスクを編集する
+              </a>
+
+              <form th:action="@{/tasks/{id}/delete(id=${entity.id})}"
+                    method="post"
+                    class="d-inline"
+                    onsubmit="return confirm('このタスクを削除しますか？');">
+                <button type="submit" class="btn btn-danger btn-sm">
+                  削除
+                </button>
+              </form>
             </div>
-          </label>
+          </div>
         </th:block>
 
         <th:block th:unless="${entities.iterator().hasNext()}">
