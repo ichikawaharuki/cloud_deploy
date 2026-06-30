@@ -1,0 +1,27 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Docker Build') {
+            steps {
+                sh 'docker compose build --no-cache'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                    docker rm -f todo_application_stg-java || true
+                    docker rm -f todo_application_stg-mysql || true
+                    docker compose up -d --force-recreate
+                '''
+            }
+        }
+
+        stage('起動確認') {
+            steps {
+                sh 'docker ps'
+            }
+        }
+    }
+}
