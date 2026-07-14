@@ -3,11 +3,16 @@ package com.example.demo.controllers;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -36,14 +41,17 @@ import com.example.demo.constants.Flash;
 import com.example.demo.constants.TaskStatus;
 import com.example.demo.entities.AuditLog;
 import com.example.demo.entities.Task;
+import com.example.demo.entities.TaskComment;
 import com.example.demo.entities.User;
 import com.example.demo.forms.ChangePasswordForm;
 import com.example.demo.forms.CreateTaskForm;
 import com.example.demo.forms.EditTaskForm;
 import com.example.demo.forms.EditUserForm;
 import com.example.demo.forms.SignUpForm;
+import com.example.demo.forms.TaskCommentForm;
 import com.example.demo.forms.TaskSearchForm;
 import com.example.demo.repositories.AuditLogRepository;
+import com.example.demo.repositories.TaskCommentRepository;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UserRepository;
 import com.example.demo.utils.CsvUtils;
@@ -89,6 +97,9 @@ public class TasksController {
   
   @Autowired
   private TaskSearchFormValidator taskSearchFormValidator;
+  
+  @Autowired
+  private TaskCommentRepository taskCommentRepository;
 
   /**
    * トップ画面 / タスク一覧画面
@@ -117,6 +128,7 @@ public class TasksController {
       model.addAttribute("users", userRepository.findByEnabled(1));
 
       model.addAttribute("entities", java.util.List.of());
+      model.addAttribute("commentCountMap", Collections.emptyMap());
       model.addAttribute("recentTasks", java.util.List.of());
       model.addAttribute("notStartedCount", 0);
       model.addAttribute("inProgressCount", 0);
@@ -145,6 +157,36 @@ public class TasksController {
     Page<Task> taskPage = taskRepository.searchTasks(loginUser.get().getId(), taskSearchForm.getKeyword(), taskSearchForm.getTaskStatus(), taskSearchForm.getAssigneeId(), pageable);
 
     var tasks = taskPage.getContent();
+
+    // 一覧に表示する担当者名を設定
+    for (var task : tasks) {
+      if (task.getAssigneeId() != null) {
+        var assignee = userRepository.findById(task.getAssigneeId());
+
+        if (assignee.isPresent()) {
+          task.setAssigneeName(assignee.get().getUsername());
+        } else {
+          task.setAssigneeName("未設定");
+        }
+      } else {
+        task.setAssigneeName("未設定");
+      }
+    }
+    
+    List<Integer> taskIds = tasks.stream().map(Task::getId).toList();
+
+    Map<Integer, Long> commentCountMap;
+
+    if (taskIds.isEmpty()) {
+        commentCountMap = Collections.emptyMap();
+    } else {
+        commentCountMap = taskCommentRepository
+                .countByTaskIds(taskIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> ((Number) row[0]).intValue(),
+                        row -> ((Number) row[1]).longValue()));
+    }
 
     for (var task : recentTasks) {
       if (task.getAssigneeId() != null) {
@@ -178,6 +220,7 @@ public class TasksController {
     model.addAttribute("recentTasks", recentTasks);
 
     model.addAttribute("entities", tasks);
+    model.addAttribute("commentCountMap", commentCountMap);
     model.addAttribute("taskPage", taskPage);
     model.addAttribute("currentPage", page);
     model.addAttribute("totalPages", taskPage.getTotalPages());
@@ -278,15 +321,138 @@ public class TasksController {
     Task task = taskOpt.get();
 
     if (task.getAssigneeId() != null) {
-      userRepository.findById(task.getAssigneeId()).ifPresent(user -> task.setAssigneeName(user.getUsername()));
+      userRepository.findById(task.getAssigneeId())
+          .ifPresent(user -> task.setAssigneeName(user.getUsername()));
     } else {
       task.setAssigneeName("未設定");
     }
+
+    // コメント一覧を取得
+    model.addAttribute("comments", taskCommentRepository.findByTaskIdOrderByCreatedAtAsc(task.getId()));
+
+    // コメント入力フォーム
+    model.addAttribute("taskCommentForm",  new TaskCommentForm());
 
     model.addAttribute("task", task);
     model.addAttribute("username", request.getRemoteUser());
 
     return "tasks/detail";
+  }
+  
+  /**
+   * タスクコメント登録
+   */
+  @PostMapping("/tasks/{id}/comments")
+  @PreAuthorize("isAuthenticated()")
+  public String createTaskComment(
+      @PathVariable Integer id,
+      @Valid @ModelAttribute("taskCommentForm") TaskCommentForm taskCommentForm,
+      BindingResult bindingResult,
+      Model model,
+      RedirectAttributes redirectAttributes,
+      Principal principal,
+      HttpServletRequest request) {
+
+    User loginUser = userRepository.findByUsername(principal.getName()).orElseThrow();
+
+    Optional<Task> taskOpt = taskRepository.findByIdAndUserId(id, loginUser.getId());
+
+    if (taskOpt.isEmpty()) {
+      redirectAttributes.addFlashAttribute("flashMessage", "対象のタスクが存在しません。");
+      redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
+
+      return "redirect:/";
+    }
+
+    Task task = taskOpt.get();
+
+    if (bindingResult.hasErrors()) {
+
+      if (task.getAssigneeId() != null) {
+        userRepository.findById(task.getAssigneeId())
+            .ifPresent(user -> task.setAssigneeName(user.getUsername()));
+      } else {
+        task.setAssigneeName("未設定");
+      }
+
+      model.addAttribute("comments", taskCommentRepository.findByTaskIdOrderByCreatedAtAsc(task.getId()));
+
+      model.addAttribute("task", task);
+      model.addAttribute("username", request.getRemoteUser());
+
+      return "tasks/detail";
+    }
+
+    TaskComment taskComment = new TaskComment();
+
+    taskComment.setTask(task);
+    taskComment.setComment(taskCommentForm.getComment().trim());
+    taskComment.setCreatedBy(principal.getName());
+
+    taskCommentRepository.save(taskComment);
+
+    redirectAttributes.addFlashAttribute("flashMessage", "コメントを登録しました。");
+
+    redirectAttributes.addFlashAttribute("flashType", Flash.SUCCESS);
+
+    return "redirect:/tasks/" + id;
+  }
+  
+  /**
+   * タスクコメント削除
+   */
+  @PostMapping("/tasks/{taskId}/comments/{commentId}/delete")
+  @PreAuthorize("isAuthenticated()")
+  public String deleteTaskComment(
+          @PathVariable Integer taskId,
+          @PathVariable Long commentId,
+          Principal principal,
+          RedirectAttributes redirectAttributes) {
+
+      User loginUser = userRepository
+              .findByUsername(principal.getName())
+              .orElseThrow();
+
+      // ログイン中のユーザーが参照できるタスクか確認
+      Optional<Task> taskOpt = taskRepository.findByIdAndUserId(taskId, loginUser.getId());
+
+      if (taskOpt.isEmpty()) {
+          redirectAttributes.addFlashAttribute("flashMessage", "対象のタスクが存在しません。");
+
+          redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
+
+          return "redirect:/";
+      }
+
+      // コメントIDとタスクIDが一致するコメントを取得
+      Optional<TaskComment> commentOpt = taskCommentRepository.findByIdAndTaskId(commentId, taskId);
+
+      if (commentOpt.isEmpty()) {
+          redirectAttributes.addFlashAttribute("flashMessage", "削除対象のコメントが存在しません。");
+
+          redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
+
+          return "redirect:/tasks/" + taskId;
+      }
+
+      TaskComment comment = commentOpt.get();
+
+      // 自分が登録したコメントか確認
+      if (!comment.getCreatedBy().equals(principal.getName())) {
+          redirectAttributes.addFlashAttribute("flashMessage", "自分が登録したコメントのみ削除できます。");
+
+          redirectAttributes.addFlashAttribute("flashType", Flash.WARNING);
+
+          return "redirect:/tasks/" + taskId;
+      }
+
+      taskCommentRepository.delete(comment);
+
+      redirectAttributes.addFlashAttribute("flashMessage", "コメントを削除しました。");
+
+      redirectAttributes.addFlashAttribute("flashType", Flash.SUCCESS);
+
+      return "redirect:/tasks/" + taskId;
   }
 
   /**

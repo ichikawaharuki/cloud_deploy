@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+<html lang="ja"
+  xmlns:th="http://www.thymeleaf.org"
   xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
   layout:decorate="~{layout}">
 
@@ -15,20 +16,24 @@
         <h2 class="mb-1">タスク詳細</h2>
         <div class="text-muted">登録済みタスクの内容を確認します</div>
       </div>
+
       <div>
         <a th:href="@{/}" class="btn btn-secondary">
           一覧へ戻る
         </a>
-        <a th:href="@{/edit/{taskId}(taskId=${task.id})}" class="btn btn-primary">
+
+        <a th:href="@{/edit/{taskId}(taskId=${task.id})}"
+          class="btn btn-primary">
           編集
         </a>
       </div>
     </div>
 
+    <!-- タスク詳細 -->
     <div class="card">
       <div class="card-body">
 
-        <table class="table table-bordered">
+        <table class="table table-bordered mb-0">
           <tbody>
             <tr>
               <th class="table-light" style="width: 25%;">タイトル</th>
@@ -47,21 +52,27 @@
 
             <tr>
               <th class="table-light">担当者</th>
-              <td th:text="${task.assigneeName != null ? task.assigneeName : '未設定'}">
+              <td th:text="${task.assigneeName != null
+                  ? task.assigneeName
+                  : '未設定'}">
                 未設定
               </td>
             </tr>
 
             <tr>
               <th class="table-light">開始日時</th>
-              <td th:text="${#temporals.format(task.startTime, 'yyyy/MM/dd HH:mm')}">
+              <td th:text="${#temporals.format(
+                  task.startTime,
+                  'yyyy/MM/dd HH:mm')}">
                 2026/06/25 10:00
               </td>
             </tr>
 
             <tr>
               <th class="table-light">期限日時</th>
-              <td th:text="${#temporals.format(task.dueTime, 'yyyy/MM/dd HH:mm')}">
+              <td th:text="${#temporals.format(
+                  task.dueTime,
+                  'yyyy/MM/dd HH:mm')}">
                 2026/06/25 18:00
               </td>
             </tr>
@@ -69,16 +80,20 @@
             <tr>
               <th class="table-light">期限超過状態</th>
               <td>
-                <span th:if="${task.dueTime != null 
-                    and task.dueTime.isBefore(T(java.time.LocalDateTime).now()) 
-                    and task.taskStatus.name() != 'DONE'}"
+                <span
+                  th:if="${task.dueTime != null
+                      and task.dueTime.isBefore(
+                          T(java.time.LocalDateTime).now())
+                      and task.taskStatus.name() != 'DONE'}"
                   class="badge bg-danger">
                   期限超過
                 </span>
 
-                <span th:unless="${task.dueTime != null 
-                    and task.dueTime.isBefore(T(java.time.LocalDateTime).now()) 
-                    and task.taskStatus.name() != 'DONE'}"
+                <span
+                  th:unless="${task.dueTime != null
+                      and task.dueTime.isBefore(
+                          T(java.time.LocalDateTime).now())
+                      and task.taskStatus.name() != 'DONE'}"
                   class="badge bg-secondary">
                   期限内
                 </span>
@@ -87,19 +102,144 @@
 
             <tr>
               <th class="table-light">作成日時</th>
-              <td th:text="${#temporals.format(task.createdAt, 'yyyy/MM/dd HH:mm')}">
+              <td th:text="${#temporals.format(
+                  task.createdAt,
+                  'yyyy/MM/dd HH:mm')}">
                 2026/06/25 10:00
               </td>
             </tr>
 
             <tr>
               <th class="table-light">更新日時</th>
-              <td th:text="${#temporals.format(task.updatedAt, 'yyyy/MM/dd HH:mm')}">
+              <td th:text="${#temporals.format(
+                  task.updatedAt,
+                  'yyyy/MM/dd HH:mm')}">
                 2026/06/25 10:00
               </td>
             </tr>
           </tbody>
         </table>
+
+      </div>
+    </div>
+
+    <!-- コメント一覧 -->
+    <div class="card mt-4">
+      <div class="card-header">
+        <h3 class="h5 mb-0">コメント一覧</h3>
+      </div>
+
+      <div class="card-body">
+
+        <div th:if="${#lists.isEmpty(comments)}"
+          class="alert alert-light border mb-0">
+          コメントはまだ登録されていません。
+        </div>
+
+        <div th:unless="${#lists.isEmpty(comments)}">
+
+          <div th:each="comment : ${comments}"
+            class="border rounded p-3 mb-3">
+
+            <div class="d-flex justify-content-between align-items-start">
+
+              <div class="flex-grow-1">
+
+                <p class="mb-2"
+                  style="white-space: pre-wrap;"
+                  th:text="${comment.comment}">
+                  コメント本文
+                </p>
+
+                <div class="text-muted small">
+                  <span>登録者：</span>
+
+                  <span th:text="${comment.createdBy}">
+                    ユーザー名
+                  </span>
+
+                  <span class="ms-3">登録日時：</span>
+
+                  <span th:text="${#temporals.format(
+                      comment.createdAt,
+                      'yyyy/MM/dd HH:mm')}">
+                    2026/07/13 10:00
+                  </span>
+                </div>
+
+              </div>
+
+              <form
+                th:if="${comment.createdBy == username}"
+                th:action="@{/tasks/{taskId}/comments/{commentId}/delete(
+                    taskId=${task.id},
+                    commentId=${comment.id})}"
+                method="post"
+                class="ms-3"
+                onsubmit="return confirm('このコメントを削除しますか？');">
+
+                <button type="submit"
+                  class="btn btn-outline-danger btn-sm">
+                  削除
+                </button>
+
+              </form>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- コメント登録フォーム -->
+    <div class="card mt-4">
+      <div class="card-header">
+        <h3 class="h5 mb-0">コメント登録</h3>
+      </div>
+
+      <div class="card-body">
+
+        <form
+          th:action="@{/tasks/{id}/comments(id=${task.id})}"
+          th:object="${taskCommentForm}"
+          method="post">
+
+          <div class="mb-3">
+            <label for="comment" class="form-label">
+              コメント
+            </label>
+
+            <textarea
+              id="comment"
+              th:field="*{comment}"
+              class="form-control"
+              th:classappend="${#fields.hasErrors('comment')}
+                  ? ' is-invalid'
+                  : ''"
+              rows="4"
+              maxlength="1000"
+              placeholder="作業状況や連絡事項を入力してください"></textarea>
+
+            <div
+              th:if="${#fields.hasErrors('comment')}"
+              th:errors="*{comment}"
+              class="invalid-feedback">
+              コメントを入力してください
+            </div>
+
+            <div class="form-text">
+              1000文字以内で入力してください。
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">
+            コメントを登録
+          </button>
+
+        </form>
 
       </div>
     </div>

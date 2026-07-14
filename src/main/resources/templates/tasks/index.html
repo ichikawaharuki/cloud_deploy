@@ -146,7 +146,13 @@
                th:classappend="${entity.overdue} ? ' border-danger bg-danger-subtle' : (${entity.dueSoon} ? ' border-warning bg-warning-subtle' : '')">
             <div>
               <span class="pt-1 form-checked-content">
-                <strong th:text="${entity.title}"></strong>
+                <strong>
+                  <a th:href="@{/tasks/{id}(id=${entity.id})}"
+                     th:text="${entity.title}"
+                     class="text-decoration-none text-body">
+                    タスクタイトル
+                  </a>
+                </strong>
                 <span th:if="${entity.overdue}" class="badge bg-danger ms-2">
                   期限超過
                 </span>
@@ -154,12 +160,41 @@
                   期限間近
                 </span>
                 <span class="badge"
-                  th:classappend="${entity.taskStatus.badgeType()}"
-                  th:text="${entity.taskStatus.label}"></span>
-                <span th:if="${entity.priority == '高'}" class="badge bg-danger">優先度：高</span>
-                <span th:if="${entity.priority == '中'}" class="badge bg-warning text-dark">優先度：中</span>
-                <span th:if="${entity.priority == '低'}" class="badge bg-success">優先度：低</span>
-                <span class="badge bg-secondary" th:text="'担当者：' + ${entity.assigneeName}"></span>
+                      th:classappend="${entity.taskStatus.badgeType()}"
+                      th:text="${entity.taskStatus.label}">
+                </span>
+
+                <span th:if="${entity.priority == '高'}"
+                      class="badge bg-danger">
+                  優先度：高
+                </span>
+
+                <span th:if="${entity.priority == '中'}"
+                      class="badge bg-warning text-dark">
+                  優先度：中
+                </span>
+
+                <span th:if="${entity.priority == '低'}"
+                      class="badge bg-success">
+                  優先度：低
+                </span>
+
+                <span class="badge bg-secondary"
+                      th:text="'担当者：' + ${entity.assigneeName}">
+                  担当者：未設定
+                </span>
+
+                <a th:if="${commentCountMap[entity.id] != null}"
+                   th:href="@{/tasks/{id}(id=${entity.id})}"
+                   class="badge bg-info text-dark text-decoration-none"
+                   th:text="'コメント：' + ${commentCountMap[entity.id]} + '件'">
+                </a>
+
+                <span th:unless="${commentCountMap[entity.id] != null}"
+                      class="badge bg-light text-secondary border">
+                    コメントなし
+                </span>
+
                 <small class="d-block text-body-secondary">
                   <svg class="bi me-1" width="1em" height="1em">
                   <use xlink:href="#calendar-event" />
@@ -169,11 +204,6 @@
                   / Due Datetime:
                   <span th:text="${entity.dueTime()}"></span>
                 </small>
-<!--
-                <span class="badge" style="background-color: #555;"><span style="color: #F00">●</span> なる早 </span>
-                <span class="badge" style="background-color: #555;"><span style="color: #0F0">●</span> 月次 </span>
-                <span class="badge" style="background-color: #555;"><span style="color: #FF0">●</span> 重要度：低 </span>
--->            
               </span>
             </div>
             <div class="u-text-vertical-align-center d-flex gap-2 align-items-center">
@@ -181,7 +211,7 @@
                  class="btn btn-info btn-sm">
                 詳細
               </a>
-              <a th:href="'/edit/' + ${entity.id}"
+              <a th:href="@{/edit/{taskId}(taskId=${entity.id})}"
                  class="btn btn-primary btn-sm">
                 編集
               </a>
