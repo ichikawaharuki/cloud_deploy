@@ -3,9 +3,11 @@ package com.example.demo.controllers;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -42,6 +44,7 @@ import com.example.demo.constants.TaskStatus;
 import com.example.demo.entities.AuditLog;
 import com.example.demo.entities.Task;
 import com.example.demo.entities.TaskComment;
+import com.example.demo.entities.TaskHistory;
 import com.example.demo.entities.User;
 import com.example.demo.forms.ChangePasswordForm;
 import com.example.demo.forms.CreateTaskForm;
@@ -52,6 +55,7 @@ import com.example.demo.forms.TaskCommentForm;
 import com.example.demo.forms.TaskSearchForm;
 import com.example.demo.repositories.AuditLogRepository;
 import com.example.demo.repositories.TaskCommentRepository;
+import com.example.demo.repositories.TaskHistoryRepository;
 import com.example.demo.repositories.TaskRepository;
 import com.example.demo.repositories.UserRepository;
 import com.example.demo.utils.CsvUtils;
@@ -100,6 +104,9 @@ public class TasksController {
   
   @Autowired
   private TaskCommentRepository taskCommentRepository;
+
+  @Autowired
+  private TaskHistoryRepository taskHistoryRepository;
 
   /**
    * トップ画面 / タスク一覧画面
@@ -330,6 +337,9 @@ public class TasksController {
     // コメント一覧を取得
     model.addAttribute("comments", taskCommentRepository.findByTaskIdOrderByCreatedAtAsc(task.getId()));
 
+    // タスク変更履歴を新しい順で取得
+    model.addAttribute("taskHistories", taskHistoryRepository.findByTaskIdOrderByChangedAtDesc(task.getId()));
+
     // コメント入力フォーム
     model.addAttribute("taskCommentForm",  new TaskCommentForm());
 
@@ -376,6 +386,8 @@ public class TasksController {
       }
 
       model.addAttribute("comments", taskCommentRepository.findByTaskIdOrderByCreatedAtAsc(task.getId()));
+
+      model.addAttribute("taskHistories", taskHistoryRepository.findByTaskIdOrderByChangedAtDesc(task.getId()));
 
       model.addAttribute("task", task);
       model.addAttribute("username", request.getRemoteUser());
@@ -533,13 +545,46 @@ public class TasksController {
       return "tasks/edit";
     }
 
-    // TODO: 保存失敗時の処理
-    var updatedTask = Task.factory(task.get(), editTaskForm);
-    taskRepository.save(updatedTask);
-    auditLogRepository.save(AuditLog.factory(request.getRemoteUser(),"UPDATE","TASK",updatedTask.getId(),"タスクを更新しました"));
+    // 変更前のタスク
+    Task beforeTask = task.get();
 
-    redirectAttributes.addFlashAttribute("flashType", Flash.SUCCESS);
-    redirectAttributes.addFlashAttribute("flashMessage", "タスクを更新しました");
+    /*
+     * Task.factoryで値が変更される前に、
+     * 履歴登録に必要な変更前の値を退避する
+     */
+    String oldTitle = beforeTask.getTitle();
+    String oldTaskStatus = convertHistoryValue(beforeTask.getTaskStatus());
+    String oldAssigneeName = getAssigneeName(beforeTask.getAssigneeId());
+    String oldStartTime = convertHistoryValue(beforeTask.startTime());
+    String oldDueTime = convertHistoryValue(beforeTask.dueTime());
+
+    /*
+     * フォームの入力内容を反映したタスクを作成する
+     */
+    var updatedTask = Task.factory(beforeTask, editTaskForm);
+
+    /*
+     * 変更された項目だけ履歴を登録する
+     */
+    saveTaskHistoryIfChanged(updatedTask, "タイトル", oldTitle, updatedTask.getTitle(), request.getRemoteUser());
+
+    saveTaskHistoryIfChanged(updatedTask, "ステータス", oldTaskStatus, convertHistoryValue(updatedTask.getTaskStatus()), request.getRemoteUser());
+
+    saveTaskHistoryIfChanged(updatedTask, "担当者", oldAssigneeName, getAssigneeName(updatedTask.getAssigneeId()), request.getRemoteUser());
+
+    saveTaskHistoryIfChanged(updatedTask, "開始日時", oldStartTime, convertHistoryValue(updatedTask.startTime()), request.getRemoteUser());
+
+    saveTaskHistoryIfChanged(updatedTask, "期限日時", oldDueTime, convertHistoryValue(updatedTask.dueTime()), request.getRemoteUser());
+
+    /*
+     * タスク本体を保存する
+     */
+    taskRepository.save(updatedTask);
+
+    /*
+     * 既存の監査ログを保存する
+     */
+    auditLogRepository.save(AuditLog.factory(request.getRemoteUser(), "UPDATE", "TASK", updatedTask.getId(), "タスクを更新しました"));
 
     return "redirect:/";
   }
@@ -919,5 +964,61 @@ public class TasksController {
     return ResponseEntity.ok()
       .headers(headers)
       .body(bytes);
+  }
+  
+  /**
+   * 値が変更されている場合のみタスク履歴を登録する
+   */
+  private void saveTaskHistoryIfChanged(
+      Task task,
+      String fieldName,
+      Object oldValue,
+      Object newValue,
+      String changedBy) {
+
+    String oldValueText = convertHistoryValue(oldValue);
+    String newValueText = convertHistoryValue(newValue);
+
+    if (Objects.equals(oldValueText, newValueText)) {
+      return;
+    }
+
+    TaskHistory taskHistory = new TaskHistory();
+
+    taskHistory.setTask(task);
+    taskHistory.setFieldName(fieldName);
+    taskHistory.setOldValue(oldValueText);
+    taskHistory.setNewValue(newValueText);
+    taskHistory.setChangedBy(changedBy);
+
+    taskHistoryRepository.save(taskHistory);
+  }
+
+  /**
+   * 履歴へ保存する値を文字列へ変換する
+   */
+  private String convertHistoryValue(Object value) {
+
+    if (value == null) {
+      return "";
+    }
+
+    if (value instanceof LocalDateTime localDateTime) {
+      return localDateTime.format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm"));
+    }
+
+    return value.toString();
+  }
+
+  /**
+   * 担当者IDから担当者名を取得する
+   */
+  private String getAssigneeName(Integer assigneeId) {
+
+    if (assigneeId == null) {
+      return "未設定";
+    }
+
+    return userRepository.findById(assigneeId).map(User::getUsername).orElse("未設定");
   }
 }

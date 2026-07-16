@@ -194,6 +194,73 @@
       </div>
     </div>
 
+    <!-- タスク変更履歴 -->
+    <div class="card mt-4">
+      <div class="card-header">
+        <h3 class="h5 mb-0">変更履歴</h3>
+      </div>
+
+      <div class="card-body">
+
+        <div th:if="${#lists.isEmpty(taskHistories)}"
+          class="alert alert-light border mb-0">
+          変更履歴はまだ登録されていません。
+        </div>
+
+        <div th:unless="${#lists.isEmpty(taskHistories)}"
+          class="table-responsive">
+
+          <table class="table table-bordered table-striped align-middle mb-0">
+
+            <thead class="table-light">
+              <tr>
+                <th>変更項目</th>
+                <th>変更前</th>
+                <th>変更後</th>
+                <th>変更者</th>
+                <th>変更日時</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr th:each="history : ${taskHistories}">
+
+                <td th:text="${history.fieldName}">
+                  タイトル
+                </td>
+
+                <td th:text="${#strings.isEmpty(history.oldValue)
+                    ? '未設定'
+                    : history.oldValue}">
+                  変更前の値
+                </td>
+
+                <td th:text="${#strings.isEmpty(history.newValue)
+                    ? '未設定'
+                    : history.newValue}">
+                  変更後の値
+                </td>
+
+                <td th:text="${history.changedBy}">
+                  ユーザー名
+                </td>
+
+                <td th:text="${#temporals.format(
+                    history.changedAt,
+                    'yyyy/MM/dd HH:mm')}">
+                  2026/07/16 10:00
+                </td>
+
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+    </div>
+
     <!-- コメント登録フォーム -->
     <div class="card mt-4">
       <div class="card-header">
